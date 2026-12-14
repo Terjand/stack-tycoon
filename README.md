@@ -2,7 +2,32 @@
 
 An IT-themed idle tycoon game. No ads, no purchases, no premium currency.
 
-`index.html` is the whole game. The web version and the desktop app both use this one file, so edit it once and both get the change.
+The game is two files: `core.js` holds the rules and numbers (no page code), and `index.html` is the interface. The web version and the desktop app both use them, so edit once and both get the change.
+
+## Progression
+
+Systems unlock one at a time, and each one boosts the ones before it. Times are from the balance simulator (an always-on bot playing well), so real players will take longer.
+
+| System | Unlocks | Bot reaches it |
+| --- | --- | --- |
+| Businesses, sysadmins, upgrades | Start | |
+| Patents (sell the company) | Earn $4.80 B in one era | first sale at ~1h 50m |
+| R&D lab (research tree, automation) | First sale | ~2h |
+| Contracts (reputation) | 5 sales | ~5h |
+| IPO (shares, shareholder perks) | 1e19 patents in one era | ~1 day |
+| Cluster (racks and cores) | First IPO | ~1 day |
+| AI training (permanent model levels) | 3 IPOs | ~1.3 days |
+| Singularity (third prestige) | Visible after 5 IPOs; triggers at $1e115 in one run | ~2 weeks |
+
+## Balance simulator
+
+```bash
+node tools/sim.js 30          # play 30 days and print the key moments
+node tools/sim.js 3 new verbose   # every sale
+node tools/sim.js 2 old       # the 1.0.0 patent rules, for comparison
+```
+
+Tuning knobs are in the `T` object near the top of `core.js`.
 
 ## Desktop app (Electron)
 
@@ -25,7 +50,9 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The game |
+| `core.js` | Game rules, numbers and state |
+| `index.html` | The interface |
+| `tools/sim.js` | Balance simulator |
 | `desktop/main.js` | Electron window, menu, offline fonts |
 | `desktop/fonts.css`, `desktop/fonts/` | Bundled fonts and their licenses |
 | `package.json` | Scripts and electron-builder settings |

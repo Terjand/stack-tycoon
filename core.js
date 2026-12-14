@@ -1,0 +1,527 @@
+// Stack Tycoon game rules and state. No page code here: index.html and the
+// balance simulator (tools/sim.js) both load this file.
+let NOW = () => Date.now();
+let RAND = Math.random;
+const HOOK = { toast() {}, snd() {}, reset() {} };
+const CAP = 1e300; // cash ceiling, keeps numbers inside floating-point range
+const SING_NEED = 1e115; // cash in one run that opens the Singularity
+
+// ---------- businesses ----------
+// name, base cost, cost growth, cycle seconds, revenue per unit per cycle, icon, sysadmin cost, sysadmin name
+const B = [
+  ['Help desk', 5, 1.07, 1, 1, 'desk', 1e3, 'Riley, night-shift tech'],
+  ['Web agency', 72, 1.15, 3, 54, 'web', 15e3, 'Sam, front-end lead'],
+  ['App studio', 900, 1.14, 6, 600, 'app', 1e5, 'Jo, mobile architect'],
+  ['Web hosting', 11e3, 1.13, 12, 4800, 'host', 5e5, 'Alex, network engineer'],
+  ['Cloud platform', 13e4, 1.12, 30, 55e3, 'cloud', 12e6, 'Kim, platform SRE'],
+  ['Security firm', 16e5, 1.11, 90, 66e4, 'shield', 1e8, 'Morgan, security chief'],
+  ['Data center', 2e7, 1.10, 300, 8e6, 'dc', 11e8, 'Taylor, facilities lead'],
+  ['AI lab', 25e7, 1.09, 1200, 1e8, 'ai', 11e9, 'Quinn, research director'],
+  ['Quantum lab', 32e8, 1.08, 4800, 12e8, 'quantum', 25e10, 'Avery, lab physicist'],
+  ['Satellite net', 4e10, 1.07, 21600, 32e9, 'sat', 4e12, 'Casey, mission control'],
+].map(a => ({ n: a[0], b: a[1], g: a[2], t: a[3], r: a[4], ic: a[5], mc: a[6], mn: a[7] }));
+const N = B.length;
+
+const range = (a, b, s) => { const r = []; for (let x = a; x <= b; x += s) r.push(x); return r; };
+const SPD = [25, 50, 100, 200, 300, 400];
+const P3 = range(500, 1500, 100), P5 = range(1750, 5000, 250), P7 = range(5500, 10000, 500);
+const MS = [...SPD, ...P3, ...P5, ...P7];
+const ALLMS = [25, 50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6500, 8000, 10000];
+
+function roman(n) {
+  let s = '';
+  for (const [a, b] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']])
+    while (n >= a) { s += b; n -= a; }
+  return s;
+}
+const rn = n => n > 1 ? ' ' + roman(n) : '';
+
+// ---------- cash upgrades (reset on sale) ----------
+const UPN = [
+  ['Ticket macros', 'Remote desktop', 'Knowledge base', 'Chatbot triage', 'Self-service portal', 'Follow-the-sun shifts'],
+  ['Component library', 'CDN caching', 'Static site builds', 'Design tokens', 'A/B testing', 'Headless CMS'],
+  ['Hot reload', 'Crash analytics', 'Cross-platform SDK', 'Push campaigns', 'Beta channel', 'Store optimisation'],
+  ['NVMe arrays', 'Auto-renewals', 'One-click installs', 'Edge caching', 'DDoS scrubbing', 'IPv6 rollout'],
+  ['Autoscaling', 'Spot instances', 'Container orchestration', 'Serverless functions', 'Multi-region', 'Reserved capacity'],
+  ['Zero trust', 'Penetration testing', 'SOC automation', 'Bug bounty program', 'Threat intel feeds', 'Red team'],
+  ['Liquid cooling', 'Hot aisle containment', 'Solar roof', 'Fiber backbone', 'Modular pods', 'Heat reuse'],
+  ['GPU clusters', 'Mixed precision', 'Synthetic data', 'Model distillation', 'Eval harness', 'Custom silicon'],
+  ['Error correction', 'Dilution fridge', 'Qubit stacking', 'Cryo-CMOS', 'Photon links', 'Logical qubits'],
+  ['Laser links', 'Reusable launches', 'Phased arrays', 'Ground stations', 'Orbit shells', 'Debris tracking']];
+const ALLN = ['Agile standups', 'Continuous integration', 'Infrastructure as code', 'Observability stack', 'Platform team', 'Chaos engineering', 'Internal dev portal', 'Remote-first office'];
+const UP = [];
+for (let r = 0; ; r++) {
+  const base = 2.5e5 * 10 ** (r * 4);
+  if (base > CAP) break;
+  B.forEach((b, i) => {
+    const c = base * 10 ** (i * .32);
+    if (c <= CAP) UP.push({ id: 'u' + r + '_' + i, b: i, m: 3, cost: c, name: UPN[i][r % 6] + rn(Math.floor(r / 6) + 1), d: b.n + ' profit ×3' });
+  });
+  const ca = base * 10 ** 3.6;
+  if (ca <= CAP) UP.push({ id: 'a' + r, b: -1, m: 3, cost: ca, name: ALLN[r % 8] + rn(Math.floor(r / 8) + 1), d: 'All profit ×3' });
+  const cq = base * 10 ** 2.2;
+  if (r % 3 === 1 && cq <= CAP) UP.push({ id: 'q' + r, b: -2, v: .02, cost: cq, name: 'Patent attorney' + rn(Math.floor(r / 3) + 1), d: 'Patent bonus 15% stronger' });
+}
+UP.sort((a, b) => a.cost - b.cost);
+const UPI = Object.fromEntries(UP.map(u => [u.id, u]));
+
+// ---------- tuning knobs (the simulator overrides these to compare) ----------
+const T = {
+  pBase: 6e11, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
+  pBonus: .5,                      // profit bonus = 1 + strength * patents ^ pBonus
+  puAll: 400, puAllStep: 1.6,      // patent upgrade "all profit ×3" costs
+  puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
+  rpK: .008,                       // research per second scale
+  ipoNeed: 1e20, shExp: .3,         // shares = (era patents / ipoNeed) ^ shExp
+};
+
+// ---------- patent upgrades (cost patents; reset on IPO) ----------
+const PU = [];
+function buildPU() {
+  PU.length = 0;
+  ['Open-source foundation', 'Standards committee', 'Industry consortium', 'Global license pool', 'Tech giant merger', 'Planetary grid deal', 'Orbital charter', 'Interplanetary net', 'Galactic registry', 'Universal standard', 'Cosmic consortium', 'Final standard']
+    .forEach((n, k) => PU.push({ id: 'pa' + k, type: 'all', m: 3, cost: Math.round(T.puAll * 10 ** (k * T.puAllStep)), name: n, d: 'All profit ×3' }));
+  for (let r = 0; r < 8; r++) B.forEach((b, i) => PU.push({ id: 'pb' + r + '_' + i, type: 'biz', b: i, m: 3, cost: Math.round(T.puBiz * 10 ** (r * T.puBizStep + i * .12)), name: b.n + ' patent ' + roman(r + 1), d: b.n + ' profit ×3' }));
+  [3e3, 3e6, 3e9, 3e12, 3e15, 3e18].forEach((c, k) => PU.push({ id: 'ps' + k, type: 'speed', m: 1.5, cost: c, name: 'Faster CPUs ' + roman(k + 1), d: 'Every business runs 1.5× faster' }));
+  [1500, 1.5e5, 1.5e7, 1.5e9, 1.5e11, 1.5e13].forEach((c, k) => PU.push({ id: 'pp' + k, type: 'pct', v: .02, cost: c, name: 'Patent portfolio ' + roman(k + 1), d: 'Patent bonus 15% stronger' }));
+  PU.sort((a, b) => a.cost - b.cost);
+  for (const k in PUI) delete PUI[k];
+  for (const p of PU) PUI[p.id] = p;
+}
+const PUI = {};
+buildPU();
+
+// ---------- R&D lab (research points; reset on IPO) ----------
+const RD = [
+  ['o1', 'Operations', 'Lean processes', 'All profit ×2', 40, null],
+  ['o2', 'Operations', 'Telemetry', 'All profit ×3', 600, 'o1'],
+  ['o3', 'Operations', 'Capacity planning', 'All profit ×5', 9e3, 'o2'],
+  ['o4', 'Operations', 'Self-healing systems', 'All profit ×10', 15e4, 'o3'],
+  ['o5', 'Operations', 'Global edge network', 'All profit ×25', 3e6, 'o4'],
+  ['o6', 'Operations', 'Planet-scale operations', 'All profit ×100', 6e7, 'o5'],
+  ['s1', 'Performance', 'Faster builds', 'Every business runs 1.5× faster', 100, null],
+  ['s2', 'Performance', 'Smarter caching', 'Speed milestones give ×2.5 instead of ×2', 2500, 's1'],
+  ['s3', 'Performance', 'Parallel pipelines', 'Every business runs 2× faster', 4e4, 's2'],
+  ['s4', 'Performance', 'Economies of scale', 'Profit milestones give one more multiple (×3 becomes ×4)', 8e5, 's3'],
+  ['l1', 'Legal', 'Patent clerk', 'Patents gained ×1.5', 200, null],
+  ['l2', 'Legal', 'IP strategy', 'Patent bonus 15% stronger', 3e3, 'l1'],
+  ['l3', 'Legal', 'Prior art search', 'Patents gained ×2', 5e4, 'l2'],
+  ['l4', 'Legal', 'Licensing desk', 'Patent bonus 30% stronger', 1e6, 'l3'],
+  ['a1', 'Automation', 'Hiring pipeline', 'Sysadmins are hired automatically', 150, null],
+  ['a2', 'Automation', 'Purchase scripts', 'Businesses are bought automatically', 1500, 'a1'],
+  ['a3', 'Automation', 'Upgrade bot', 'Upgrades are bought automatically', 2e4, 'a2'],
+  ['a4', 'Automation', 'Exit planner', 'Sells the company automatically at a patent target you set', 3e5, 'a3'],
+  ['r1', 'Research', 'Lab assistants', 'Research ×2', 80, null],
+  ['r2', 'Research', 'Peer review', 'Research ×3', 2e3, 'r1'],
+  ['r3', 'Research', 'Research grants', 'Research ×5', 3e4, 'r2'],
+  ['r4', 'Research', 'Field sales team', 'Reputation from contracts ×2', 5e5, 'r3'],
+  ['r5', 'Research', 'Moonshot division', 'Research ×10', 1e7, 'r4'],
+  ['x1', 'Frontier', 'Quantum compilers', 'All profit ×1,000', 1e9, 'o6'],
+  ['x2', 'Frontier', 'Neuromorphic chips', 'Every business runs 3× faster', 1e10, 's4'],
+  ['x3', 'Frontier', 'Global patent office', 'Patents gained ×5', 1e11, 'l4'],
+  ['x4', 'Frontier', 'Autonomous labs', 'Research ×100', 1e12, 'r5'],
+  ['x5', 'Frontier', 'Training accelerators', 'AI training 3× faster', 1e13, 'x4'],
+  ['x6', 'Frontier', 'Exocortex', 'All profit ×1.00 M', 1e15, 'x1'],
+  ['x7', 'Frontier', 'Dyson data center', 'All profit ×1.00 B', 1e19, 'x6'],
+].map(a => ({ id: a[0], br: a[1], n: a[2], d: a[3], cost: a[4], req: a[5] }));
+const RDI = Object.fromEntries(RD.map(r => [r.id, r]));
+
+// ---------- shareholder perks (by shares held; never spent) ----------
+const PERK = [
+  [3, 'Seed capital', 'Start every run with $1.00 M cash'],
+  [10, 'Turnkey ops', 'Start every run with sysadmins for your first three businesses'],
+  [20, 'Bug triage bot', 'Bug reports show up twice as often'],
+  [35, 'Auto-procurement', 'Upgrades buy themselves as soon as you can afford them'],
+  [50, 'Franchise kit', 'Start every run with 25 of each of the first five businesses'],
+  [80, 'Hype machine', 'Market events last twice as long'],
+  [120, 'Full staff', 'Start every run with every sysadmin hired'],
+  [200, 'Angel network', 'Patents gained ×2'],
+  [400, 'Head start', 'Start every run with $1.00 T cash'],
+  [700, 'Lab endowment', 'Automation research survives an IPO'],
+  [1000, 'Rolodex', 'One more contract slot'],
+  [2500, 'Patent vault', 'Keep 1% of your patents through an IPO'],
+  [5000, 'Founders’ circle', 'Start every run with $1.00 Sp cash'],
+  [1e4, 'Institutional backing', 'Research ×10'],
+  [1e5, 'Blue chip', 'All profit ×1.00 M'],
+];
+const perk = n => S.shares >= n;
+
+// ---------- cluster (racks bought with cash; kept until the Singularity) ----------
+const WL = [
+  ['p', 'Profit', 'All profit ×(1 + cores)²'],
+  ['r', 'Research', 'Research ×(1 + cores)'],
+  ['l', 'Legal', 'Patents gained ×(1 + cores ÷ 4)'],
+  ['s', 'Sales', 'Reputation gained ×(1 + cores ÷ 4)'],
+  ['t', 'Training', 'AI training ×(1 + cores ÷ 2)'],
+];
+
+// ---------- AI models (levels are permanent) ----------
+const MD = [
+  ['sup', 'Ops copilot', 'All profit ×1.5 per level'],
+  ['code', 'Code assistant', 'Research ×1.5 per level'],
+  ['deal', 'Deal negotiator', 'Reputation ×1.3 per level; level 3 adds a contract slot'],
+  ['draft', 'Patent drafter', 'Patents gained ×1.25 per level'],
+  ['trend', 'Trend forecaster', 'Market events 50% stronger per level, and more frequent'],
+  ['auto', 'Ops autopilot', 'Every business 1.15× faster per level'],
+  ['infra', 'Infra planner', 'Racks cost ÷10 per level'],
+].map(a => ({ id: a[0], n: a[1], d: a[2] }));
+
+// ---------- Singularity upgrades (cost singularity points) ----------
+const SU = [
+  ['time', 'Time dilation', 'The whole game runs 50% faster per level', l => 2 * 2 ** l, 20],
+  ['profit', 'Recursive improvement', 'All profit ×1,000 per level', l => 1 + l, 100],
+  ['patent', 'Patent singularity', 'Patents gained ×10 per level', l => 2 * 2 ** l, 20],
+  ['shares', 'Infinite float', 'Shares gained ×2 per level', l => 3 * 2 ** l, 20],
+  ['start', 'Instant infrastructure', 'Every run starts with all sysadmins and 100 of each business', () => 2, 1],
+  ['keeprd', 'Eternal research', 'R&D and research points survive an IPO', () => 3, 1],
+  ['slot2', 'Second accelerator', 'Train two AI models at once', () => 4, 1],
+  ['autoipo', 'Autonomous board', 'Lets you go public automatically when it would double your shares', () => 5, 1],
+].map(a => ({ id: a[0], n: a[1], d: a[2], cost: a[3], max: a[4] }));
+
+// ---------- market events ----------
+const EV = [[0, 10, 'Printer apocalypse', 'Every office printer jammed at once. Help desk profit ×10'], [1, 6, 'Rebrand season', 'Everyone wants a new website. Web agency profit ×6'], [2, 6, 'Viral app', 'Your client hit #1 on the charts. App studio profit ×6'], [3, 5, 'Holiday traffic spike', 'Shops scale up for the sales rush. Web hosting profit ×5'], [4, 5, 'Rival cloud outage', 'Customers are migrating to you. Cloud platform profit ×5'], [5, 8, 'Zero-day panic', 'A big vulnerability made the news. Security firm profit ×8'], [6, 5, 'Heat wave contracts', 'Competitors overheated. Data center profit ×5'], [7, 8, 'Hype cycle', 'Investors can\'t stop talking about AI. AI lab profit ×8'], [8, 6, 'Breakthrough paper', 'Your qubits made the cover. Quantum lab profit ×6'], [9, 5, 'Launch window', 'Clear skies over the pad. Satellite net profit ×5'], [-1, 3, 'Tech conference week', 'Deals everywhere. All profit ×3']];
+
+// ---------- state ----------
+const DEF = () => ({
+  v: 2, cash: 0, owned: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], prog: Array(N).fill(0), run: Array(N).fill(false), mgr: Array(N).fill(false),
+  up: [], pu: [], patents: 0, spent: 0, life: 0, total: 0, best: 0, runs: 0, clicks: 0, bugs: 0,
+  start: NOW(), first: NOW(), last: NOW(), mode: '1', notation: 'short', boostUntil: 0, boostM: 1, nextBug: NOW() + 150e3,
+  cyc: 0, shares: 0, ipos: 0, ach: [], events: 0, ev: { b: -1, m: 1, until: 0, k: 0 }, nextEv: NOW() + 300e3, sound: true, vol: .5,
+  rp: 0, rd: [], autoBuy: true, autoUp: true, autoMgr: true, autoSell: false, autoSellX: 1,
+  rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
+  racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
+  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [],
+});
+let S = DEF();
+
+// fast lookups, rebuilt by sync()
+let UPS = new Set(), PUS = new Set(), RDS = new Set(), ACHS = new Set();
+let UPPER = Array(N).fill(1), UPALL = 1, UPPCT = 0;
+function sync() {
+  UPS = new Set(S.up); PUS = new Set(S.pu); RDS = new Set(S.rd); ACHS = new Set(S.ach);
+  UPPER = Array(N).fill(1); UPALL = 1; UPPCT = 0;
+  for (const id of S.up) if (UPI[id]) applyUp(UPI[id]);
+  recalc();
+}
+function applyUp(u) { if (u.b >= 0) UPPER[u.b] *= u.m; else if (u.b === -1) UPALL *= u.m; else UPPCT += u.v; }
+
+const rd = id => RDS.has(id);
+const ml = id => S.ml[id] || 0;
+const sl = id => S.su[id] || 0;
+const lg = x => Math.log10(1 + x);
+
+// ---------- systems and when they open ----------
+const OPEN = {
+  pat: () => S.runs > 0 || S.patents > 0 || S.ipos > 0 || S.sing > 0 || claim() >= 10,
+  rd: () => S.runs > 0 || S.ipos > 0 || S.sing > 0,
+  con: () => S.runs >= 5 || S.ipos > 0 || S.sing > 0,
+  ipo: () => S.patents >= T.ipoNeed / 10 || S.ipos > 0 || S.sing > 0,
+  clu: () => S.ipos > 0 || S.sing > 0,
+  ai: () => S.ipos >= 3 || S.sing > 0,
+  sing: () => S.ipos >= 5 || S.sing > 0,
+};
+const UNLOCKS = [
+  ['pat', 'Patents', () => 'Earn ' + money(T.pBase * (10 / T.pK) ** (1 / T.pExp)) + ' in one era'],
+  ['rd', 'R&D lab', () => 'Sell the company once'],
+  ['con', 'Contracts', () => 'Sell the company 5 times (' + Math.min(S.runs, 5) + ' of 5)'],
+  ['ipo', 'IPO', () => 'Earn ' + num(T.ipoNeed / 10) + ' patents in one era'],
+  ['clu', 'Cluster', () => 'Go public once'],
+  ['ai', 'AI training', () => 'Go public 3 times (' + Math.min(S.ipos, 3) + ' of 3)'],
+  ['sing', 'Singularity', () => 'Go public 5 times (' + Math.min(S.ipos, 5) + ' of 5)'],
+];
+const nextUnlock = () => UNLOCKS.find(u => !OPEN[u[0]]());
+
+// ---------- multipliers ----------
+let MU = Array(N).fill(1), SP = Array(N).fill(1), PCT = .14;
+function recalc() {
+  let all = UPALL, spd = 1, pct = .14 + UPPCT;
+  const per = UPPER.slice();
+  for (const id of S.pu) {
+    const p = PUI[id]; if (!p) continue;
+    if (p.type === 'all') all *= p.m; else if (p.type === 'biz') per[p.b] *= p.m; else if (p.type === 'speed') spd *= p.m; else pct += p.v;
+  }
+  const mn = Math.min(...S.owned);
+  for (const t of ALLMS) if (mn >= t) all *= 2;
+  all *= (1 + .02 * S.ach.length) * (1 + S.shares) * repProfit() * (1 + S.alloc.p) ** 2 * (perk(1e5) ? 1e6 : 1) * 1000 ** sl('profit');
+  for (const [id, m] of [['o1', 2], ['o2', 3], ['o3', 5], ['o4', 10], ['o5', 25], ['o6', 100], ['x1', 1e3], ['x6', 1e6], ['x7', 1e9]]) if (rd(id)) all *= m;
+  if (rd('s1')) spd *= 1.5;
+  if (rd('s3')) spd *= 2;
+  if (rd('x2')) spd *= 3;
+  spd *= 1.15 ** ml('auto');
+  if (rd('l2')) pct += .02;
+  if (rd('l4')) pct += .04;
+  const fs = rd('s2') ? 2.5 : 2, f = rd('s4') ? 1 : 0;
+  all *= 1.5 ** ml('sup');
+  for (let i = 0; i < N; i++) {
+    const o = S.owned[i];
+    let s = spd, m = per[i] * all;
+    for (const t of SPD) if (o >= t) s *= fs;
+    for (const t of P3) if (o >= t) m *= 3 + f;
+    for (const t of P5) if (o >= t) m *= 5 + f;
+    for (const t of P7) if (o >= t) m *= 7 + f;
+    SP[i] = s; MU[i] = Math.min(m, 1e290);
+  }
+  PCT = pct;
+}
+const held = () => Math.max(0, S.patents - S.spent);
+const pb = () => 1 + PCT * held() ** T.pBonus;
+const evOn = () => NOW() < S.ev.until;
+const evM = i => evOn() && (S.ev.b === -1 || S.ev.b === i) ? S.ev.m : 1;
+const boost = () => NOW() < S.boostUntil ? S.boostM : 1;
+const cyc = i => B[i].t / SP[i];
+const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i));
+function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[i]) s += pay(i) / cyc(i); return Math.min(s, 1e305); }
+const timeMul = () => 1 + .5 * sl('time');
+
+const repProfit = () => 1 + S.rep * .05;
+const repGain = () => (rd('r4') ? 2 : 1) * (1 + S.alloc.s / 4) * 1.3 ** ml('deal') * (1 + lg(S.shares) / 2);
+const pMul = () => (rd('l1') ? 1.5 : 1) * (rd('l3') ? 2 : 1) * (rd('x3') ? 5 : 1) * (perk(200) ? 2 : 1) * (1 + S.alloc.l / 4) * 1.25 ** ml('draft') * (1 + lg(S.rep) / 4) * 10 ** sl('patent');
+const patentsFor = e => Math.floor(T.pK * (e / T.pBase) ** T.pExp * pMul());
+const claim = () => Math.max(0, patentsFor(S.cyc) - S.patents);
+const sharesFor = p => Math.floor((p / T.ipoNeed) ** T.shExp * 2 ** sl('shares'));
+const rpMul = () => (rd('r1') ? 2 : 1) * (rd('r2') ? 3 : 1) * (rd('r3') ? 5 : 1) * (rd('r5') ? 10 : 1) * (rd('x4') ? 100 : 1) * (1 + Math.sqrt(S.rep) / 10) * (1 + S.alloc.r) * 1.5 ** ml('code') * (perk(1e4) ? 10 : 1) * (1 + lg(S.shares));
+const rpRate = () => OPEN.rd() ? T.rpK * (1 + lg(held())) * (1 + lg(ips()) / 8) * rpMul() : 0;
+const cores = () => S.racks;
+const freeCores = () => S.racks - Object.values(S.alloc).reduce((a, b) => a + b, 0);
+const rackCost = () => 1e30 * 1e4 ** S.racks / 10 ** ml('infra');
+const trainMul = () => (1 + S.alloc.t / 2) * (rd('x5') ? 3 : 1);
+const trainTime = l => 600 * 1.55 ** l;
+const tSlots = () => 1 + (sl('slot2') ? 1 : 0);
+const cSlots = () => 1 + (perk(1000) ? 1 : 0) + (ml('deal') >= 3 ? 1 : 0);
+const canSing = () => S.peak >= SING_NEED;
+const sigmaFor = () => canSing() ? Math.floor(10 ** ((Math.log10(S.peak) - 115) / 50) * (1 + lg(S.sing))) : 0;
+
+// ---------- numbers ----------
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'UDc', 'DDc', 'TDc', 'QaDc', 'QiDc', 'SxDc', 'SpDc', 'OcDc', 'NoDc', 'Vg', 'UVg', 'DVg', 'TVg', 'QaVg', 'QiVg', 'SxVg', 'SpVg', 'OcVg', 'NoVg', 'Tg', 'UTg', 'DTg', 'TTg', 'QaTg', 'QiTg', 'SxTg', 'SpTg', 'OcTg', 'NoTg', 'Qd'];
+function num(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1e3) return n < 100 && n % 1 ? n.toFixed(n < 10 ? 2 : 1) : Math.floor(n).toString();
+  const e = Math.floor(Math.log10(n) / 3);
+  if (S.notation === 'sci' || e >= SUF.length) { const x = n.toExponential(2).split('e'); return x[0] + 'e' + (+x[1]); }
+  return (n / 10 ** (e * 3)).toFixed(2) + ' ' + SUF[e];
+}
+const money = n => '$' + num(n);
+const intf = n => Math.floor(n).toLocaleString('en-US');
+function dur(s) {
+  if (s < 60) return s.toFixed(s < 10 ? 1 : 0) + 's';
+  s = Math.floor(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  if (d) return d + 'd ' + h + 'h';
+  if (h) return h + 'h ' + m + 'm';
+  return m + 'm ' + String(x).padStart(2, '0') + 's';
+}
+
+// ---------- achievements: each adds +2% to all profit ----------
+const A = [];
+const ad = (id, n, d, f) => A.push({ id, n, d, f });
+B.forEach((b, i) => [1, 100, 500, 1000, 2500, 5000].forEach(t => ad('o' + i + '_' + t, t === 1 ? b.n + ' opened' : b.n + ' ×' + intf(t), t === 1 ? 'Open your ' + b.n : 'Own ' + intf(t) + ' at once', () => S.owned[i] >= t)));
+[[1e3, 'First invoice'], [1e6, 'Seven figures'], [1e9, 'Unicorn valuation'], [1e12, 'Trillion-dollar stack'], [1e15, 'Quadrillion club'], [1e18, 'Planet-scale'], [1e24, 'Septillion server farm'], [1e30, 'Dyson data center'], [1e45, 'Galactic backbone'], [1e60, 'Vigintillionaire'], [1e80, 'More than atoms'], [1e100, 'Googol'], [1e115, 'Event horizon'], [1e150, 'Beyond the googol'], [1e200, 'Numbers stop meaning things'], [1e250, 'Heat death budget'], [1e300, 'Edge of the number line']].forEach(([x, n], k) => ad('e' + k, n, () => 'Earn ' + money(x) + ' in total', () => S.total >= x));
+[[100, 'Hands-on'], [1000, 'Click ops'], [10000, 'Repetitive strain']].forEach(([x, n], k) => ad('c' + k, n, 'Run ' + intf(x) + ' jobs by hand', () => S.clicks >= x));
+[[1, 'First patch'], [10, 'Hotfix habit'], [50, 'Bug hunter'], [250, 'Zero open issues']].forEach(([x, n], k) => ad('g' + k, n, 'Patch ' + intf(x) + ' bug report' + (x > 1 ? 's' : ''), () => S.bugs >= x));
+ad('mall', 'Fully staffed', 'Hire all ten sysadmins in one run', () => S.mgr.every(Boolean));
+[[10, 'Tinkerer'], [50, 'Optimiser'], [100, 'Architect'], [200, 'Over-engineered'], [400, 'Gold-plated'], [700, 'Every last knob']].forEach(([x, n], k) => ad('u' + k, n, 'Own ' + x + ' upgrades in one run', () => S.up.length >= x));
+[[1, 'Exit strategy'], [5, 'Serial founder'], [25, 'Startup factory'], [100, 'Exit machine'], [500, 'Exit velocity']].forEach(([x, n], k) => ad('s' + k, n, 'Sell the company ' + (x > 1 ? x + ' times' : 'once'), () => S.runs >= x));
+[[1, 'Ring the bell'], [3, 'Market darling'], [10, 'Index fund'], [50, 'Market maker']].forEach(([x, n], k) => ad('i' + k, n, 'Go public ' + (x > 1 ? x + ' times' : 'once'), () => S.ipos >= x));
+[[1, 'Right place, right time'], [10, 'Trend rider'], [50, 'Market whisperer'], [250, 'Seen it all']].forEach(([x, n], k) => ad('v' + k, n, 'Catch ' + x + ' market event' + (x > 1 ? 's' : ''), () => S.events >= x));
+[[1e3, 'Patent pending'], [1e6, 'Patent troll'], [1e12, 'Owns the alphabet']].forEach(([x, n], k) => ad('p' + k, n, 'Hold ' + num(x) + ' patents', () => held() >= x));
+[[1, 'First experiment'], [8, 'Lab coat'], [16, 'Principal investigator'], [RD.length, 'Nobel committee']].forEach(([x, n], k) => ad('r' + k, n, x === RD.length ? 'Finish every R&D project' : 'Finish ' + x + ' R&D project' + (x > 1 ? 's' : ''), () => S.rd.length >= x));
+[[1, 'Signed and delivered'], [10, 'Reliable vendor'], [100, 'Preferred supplier'], [1000, 'Too big to fail']].forEach(([x, n], k) => ad('k' + k, n, 'Complete ' + intf(x) + ' contract' + (x > 1 ? 's' : ''), () => S.cDone >= x));
+[[10, 'Word of mouth'], [1e3, 'Household name'], [1e6, 'Industry legend']].forEach(([x, n], k) => ad('w' + k, n, 'Hold ' + num(x) + ' reputation', () => S.rep >= x));
+[[1, 'First rack'], [5, 'Server room'], [10, 'Hyperscaler'], [20, 'Matrioshka cluster']].forEach(([x, n], k) => ad('x' + k, n, 'Own ' + x + ' rack' + (x > 1 ? 's' : ''), () => S.racks >= x));
+[[1, 'Hello, world'], [10, 'Fine-tuned'], [40, 'Foundation model'], [100, 'Superintelligence']].forEach(([x, n], k) => ad('m' + k, n, 'Reach ' + x + ' total AI model level' + (x > 1 ? 's' : ''), () => Object.values(S.ml).reduce((a, b) => a + b, 0) >= x));
+[[1, 'Singularity'], [5, 'Recurring singularity'], [25, 'Time is a flat circle']].forEach(([x, n], k) => ad('z' + k, n, 'Reach the Singularity ' + (x > 1 ? x + ' times' : 'once'), () => S.sing >= x));
+
+// ---------- earning and time ----------
+function earn(x) {
+  x = Math.min(x, 1e302);
+  S.cash = Math.min(CAP, S.cash + x);
+  if (S.cash >= CAP) S.capped = true;
+  S.life = Math.min(1e305, S.life + x); S.total = Math.min(1e305, S.total + x); S.cyc = Math.min(1e305, S.cyc + x);
+  for (const c of S.active) if (c.k === 'earn') c.got += x;
+}
+function step(dt) {
+  dt *= timeMul();
+  for (let i = 0; i < N; i++) {
+    if (!S.owned[i] || !(S.mgr[i] || S.run[i])) continue;
+    const t = cyc(i); S.prog[i] += dt;
+    if (S.prog[i] >= t) {
+      if (S.mgr[i]) { const c = Math.floor(S.prog[i] / t); earn(pay(i) * c); S.prog[i] -= c * t; }
+      else { earn(pay(i)); S.prog[i] = 0; S.run[i] = false; if (dt < 1) HOOK.snd('done'); }
+    }
+  }
+  S.rp += rpRate() * dt;
+  if (OPEN.ai()) for (const tr of S.train) {
+    tr.p += dt * trainMul();
+    let need = trainTime(ml(tr.id)), lv = 0;
+    while (tr.p >= need && lv < 50) { tr.p -= need; S.ml[tr.id] = ml(tr.id) + 1; lv++; need = trainTime(ml(tr.id)); }
+    if (lv) { recalc(); HOOK.toast(MD.find(m => m.id === tr.id).n + ' reached level ' + ml(tr.id)); HOOK.snd('up'); }
+  }
+  if (S.cash > S.best) S.best = S.cash;
+  if (S.cash > S.peak) S.peak = S.cash;
+}
+
+// ---------- buying ----------
+function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1); }
+function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
+const msReward = t => SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
+function buyN(i, k, quiet) {
+  const c = cost(i, k);
+  if (k < 1 || c > S.cash) return false;
+  const before = S.owned[i], mnBefore = Math.min(...S.owned);
+  S.cash -= c; S.owned[i] += k;
+  if (quiet) return true;
+  recalc();
+  {
+    for (const t of MS) if (before < t && S.owned[i] >= t) HOOK.toast(B[i].n + ' reached ' + intf(t) + ': ' + msReward(t));
+    const mn = Math.min(...S.owned);
+    for (const t of ALLMS) if (mnBefore < t && mn >= t) HOOK.toast('Every business at ' + intf(t) + ': all profit ×2');
+    if (before === 0) HOOK.toast(B[i].n + ' is open for business');
+  }
+  return true;
+}
+function buyUp(u, batch) { if (!u || UPS.has(u.id) || u.cost > S.cash) return false; S.cash -= u.cost; S.up.push(u.id); UPS.add(u.id); applyUp(u); if (!batch) recalc(); return true; }
+function buyAllUp() { let n = 0; for (const u of UP) { if (u.cost > S.cash) break; if (buyUp(u, true)) n++; } if (n) recalc(); return n; }
+function hire(i) { if (S.mgr[i] || B[i].mc > S.cash) return false; S.cash -= B[i].mc; S.mgr[i] = true; return true; }
+function buyPU(p) { if (!p || PUS.has(p.id) || p.cost > held()) return false; S.spent += p.cost; S.pu.push(p.id); PUS.add(p.id); recalc(); return true; }
+const rdAvail = r => !rd(r.id) && (!r.req || rd(r.req));
+function buyRD(r) { if (!r || !rdAvail(r) || r.cost > S.rp) return false; S.rp -= r.cost; S.rd.push(r.id); RDS.add(r.id); recalc(); return true; }
+function buyRack() { const c = rackCost(); if (c > S.cash) return false; S.cash -= c; S.racks++; return true; }
+function setAlloc(k, d) { if (d > 0 && freeCores() < 1) return; if (d < 0 && S.alloc[k] < 1) return; S.alloc[k] += d; recalc(); }
+function buySU(u) { const l = sl(u.id), c = u.cost(l); if (l >= u.max || c > S.sigma) return false; S.sigma -= c; S.su[u.id] = l + 1; recalc(); return true; }
+function startTrain(id) {
+  const i = S.train.findIndex(t => t.id === id);
+  if (i >= 0) { S.train.splice(i, 1); return; }
+  if (S.train.length >= tSlots()) S.train.shift();
+  S.train.push({ id, p: 0 });
+}
+
+// automatic buying, used by research automation and by the simulator
+function autoBuy() {
+  let bought = 0;
+  for (let n = 0; n < 60; n++, bought++) {
+    let best = -1, bc = Infinity, bk = 0;
+    for (let i = 0; i < N; i++) {
+      const o = S.owned[i], nx = MS.find(t => t > o), k = nx ? nx - o : 1, c = cost(i, k);
+      if (c < bc) { bc = c; best = i; bk = k; }
+    }
+    if (best < 0 || bc > S.cash) {
+      // can't reach the next milestone anywhere: buy the cheapest single unit instead
+      let b1 = -1, c1 = Infinity;
+      for (let i = 0; i < N; i++) { const c = cost(i, 1); if (c < c1) { c1 = c; b1 = i; } }
+      if (b1 < 0 || c1 > S.cash * .5) break;
+      buyN(b1, 1, true);
+    } else buyN(best, bk, true);
+  }
+  if (bought) recalc();
+}
+
+// ---------- contracts ----------
+function genOffer() {
+  const own = B.map((b, i) => i).filter(i => S.owned[i] > 0);
+  const i = own.length ? own[Math.floor(RAND() * own.length)] : 0;
+  const dur = Math.round(8 + RAND() * 22) * 60;
+  const tier = (1 + i * .3) * (1 + lg(S.patents + S.shares * 1e3) / 2);
+  if (RAND() < .5) {
+    const hard = 1.25 + RAND() * .75, target = Math.ceil(Math.max(25, S.owned[i]) * hard);
+    return { k: 'units', i, target, dur, reward: Math.max(1, Math.round(tier * (hard - 1) * 6)) };
+  }
+  const hard = .6 + RAND() * .8, target = Math.max(1e4, ips() * dur * hard);
+  return { k: 'earn', i: -1, target, dur, reward: Math.max(1, Math.round(tier * hard * 2)) };
+}
+function accept(idx) {
+  if (S.active.length >= cSlots() || !S.offers[idx]) return false;
+  const o = S.offers.splice(idx, 1)[0];
+  S.active.push({ ...o, until: NOW() + o.dur * 1000, got: 0 });
+  return true;
+}
+function contracts() {
+  if (!OPEN.con()) return;
+  while (S.offers.length < 3 && NOW() >= S.nextOffer) { S.offers.push(genOffer()); S.nextOffer = S.offers.length < 3 ? NOW() + 90e3 : NOW(); if (S.offers.length === 3) break; }
+  for (let j = S.active.length - 1; j >= 0; j--) {
+    const c = S.active[j], done = c.k === 'units' ? S.owned[c.i] >= c.target : c.got >= c.target;
+    if (done) {
+      const g = Math.round(c.reward * repGain());
+      S.rep += g; S.repTot += g; S.cDone++; S.active.splice(j, 1); recalc();
+      HOOK.toast('Contract delivered: +' + num(g) + ' reputation'); HOOK.snd('up');
+    } else if (NOW() > c.until) { S.active.splice(j, 1); S.cFail++; HOOK.toast('Contract missed its deadline'); }
+  }
+}
+
+// ---------- market events ----------
+function events() {
+  const n = NOW();
+  if (S.ev.until && n > S.ev.until) { S.ev = { b: -1, m: 1, until: 0, k: 0 }; }
+  if (!evOn() && n > S.nextEv && S.life > 1e4) {
+    const pool = EV.map((e, k) => k).filter(k => EV[k][0] === -1 || S.owned[EV[k][0]] > 0);
+    const k = pool[Math.floor(RAND() * pool.length)], e = EV[k];
+    S.ev = { b: e[0], m: Math.round(e[1] * (1 + .5 * ml('trend'))), until: n + 150e3 * (perk(80) ? 2 : 1), k }; S.events++;
+    S.nextEv = S.ev.until + (300 + RAND() * 300) * 1e3 / (1 + .25 * ml('trend'));
+    HOOK.toast('Market event: ' + e[2]); HOOK.snd('ev');
+  }
+}
+
+// ---------- achievements ----------
+function checkAch() {
+  let n = 0;
+  for (const a of A) if (!ACHS.has(a.id) && a.f()) { ACHS.add(a.id); S.ach.push(a.id); n++; HOOK.toast('Achievement: ' + a.n + ' (+2% profit)'); }
+  if (n) { recalc(); HOOK.snd('ach'); }
+}
+
+// ---------- automation, run a few times a second ----------
+function tick() {
+  if (rd('a1') && S.autoMgr) for (let i = 0; i < N; i++) if (S.owned[i]) hire(i);
+  if (rd('a2') && S.autoBuy) autoBuy();
+  if ((rd('a3') || perk(35)) && S.autoUp) buyAllUp();
+  if (rd('a4') && S.autoSell && claim() >= Math.max(10, held() * S.autoSellX)) sell();
+  if (sl('autoipo') && S.autoIpo && sharesFor(S.patents) >= Math.max(1, S.shares)) ipo();
+  contracts(); events(); checkAch();
+}
+
+// ---------- resets ----------
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen'];
+const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
+const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
+const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };
+function newRun(keep) {
+  S = Object.assign(DEF(), keep);
+  if (perk(5000)) S.cash = 1e24; else if (perk(400)) S.cash = 1e12; else if (perk(3)) S.cash = 1e6;
+  if (sl('start')) { S.owned.fill(100); S.mgr.fill(true); }
+  if (perk(50)) for (let i = 0; i < 5; i++) S.owned[i] = Math.max(S.owned[i], 25);
+  if (perk(120)) S.mgr.fill(true); else if (perk(10)) for (let i = 0; i < 3; i++) S.mgr[i] = true;
+  sync(); HOOK.reset();
+}
+function sell() {
+  const c = claim(); if (c < 1) return 0;
+  newRun({ ...pick(KEEP_SELL), patents: S.patents + c, runs: S.runs + 1 });
+  return c;
+}
+function ipo() {
+  const g = sharesFor(S.patents); if (g < 1) return 0;
+  const k = pick(KEEP_IPO);
+  if (sl('keeprd')) { k.rd = S.rd; k.rp = S.rp; }
+  else if (perk(700)) k.rd = S.rd.filter(id => id[0] === 'a');
+  if (perk(2500)) k.patents = Math.floor(held() * .01);
+  newRun({ ...k, shares: S.shares + g, ipos: S.ipos + 1 });
+  return g;
+}
+function singularity() {
+  const g = sigmaFor();
+  if (g < 1) return 0;
+  newRun({ ...pick(KEEP_ALL), sigma: S.sigma + g, sigmaTot: S.sigmaTot + g, sing: S.sing + 1 });
+  return g;
+}
+
+// ---------- saves ----------
+function merge(d) {
+  const s = DEF();
+  for (const k in s) {
+    const v = d[k];
+    if (v === undefined || v === null) continue;
+    if (Array.isArray(s[k])) {
+      if (!Array.isArray(v)) continue;
+      s[k] = s[k].length ? s[k].map((x, i) => typeof v[i] === typeof x ? v[i] : x) : v.filter(x => x !== null && x !== undefined);
+    } else if (typeof v === typeof s[k]) s[k] = typeof v === 'object' ? { ...s[k], ...v } : v;
+  }
+  if (d.cyc === undefined) s.cyc = s.total; // saves from before IPOs existed
+  return s;
+}
+function adopt(d) { S = merge(d); sync(); }
