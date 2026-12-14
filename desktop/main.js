@@ -1,6 +1,7 @@
 // Stack Tycoon desktop wrapper (Electron).
 // Loads the same index.html as the web version, fully offline.
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, session, shell, ipcMain } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
@@ -32,12 +33,13 @@ function createWindow() {
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     show: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, preload: path.join(__dirname, 'preload.js') },
   });
   if (b.max) win.maximize();
   if (b.full) win.setFullScreen(true);
   win.once('ready-to-show', () => win.show());
   win.webContents.on('dom-ready', () => win.webContents.insertCSS(FONT_CSS));
+  win.webContents.on('did-finish-load', () => { if (pendingUpdate) win.webContents.send('update', pendingUpdate); });
   // Links to other sites open in the normal browser, never inside the game.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
@@ -63,6 +65,25 @@ function buildMenu() {
   ]));
 }
 
+// Updates come from the GitHub releases page. The new version downloads in the
+// background; the game shows a restart button, and it also installs on quit.
+let pendingUpdate = null;
+function setupUpdates() {
+  if (!app.isPackaged) return;                                // running from source
+  if (process.platform === 'linux' && !process.env.APPIMAGE) return; // only the AppImage can replace itself
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', info => {
+    pendingUpdate = { version: info.version };
+    if (win) win.webContents.send('update', pendingUpdate);
+  });
+  autoUpdater.on('error', e => console.error('Update check failed:', e && e.message));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 4 * 3600e3);
+}
+ipcMain.on('update-restart', () => { if (pendingUpdate) autoUpdater.quitAndInstall(); });
+
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
@@ -73,6 +94,7 @@ app.whenReady().then(() => {
   );
   buildMenu();
   createWindow();
+  setupUpdates();
   // Steam integration (steamworks.js: achievements, cloud saves) goes here when you're ready.
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

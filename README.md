@@ -36,7 +36,7 @@ npm install                      # first time only
 node node_modules/electron/install.js   # first time only, if `npm start` says Electron failed to install
 npm start                        # play the desktop version from source
 npm run dist:linux               # build dist/Stack-Tycoon-<version>-x86_64.AppImage
-npm run dist:win                 # Windows installer + zip (run on Windows, or on Linux with Wine installed)
+npm run dist:win                 # Windows installer (on Windows; releases build it on GitHub instead)
 npm run dist:mac                 # macOS .dmg (must run on a Mac)
 ```
 
@@ -56,6 +56,13 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 | `desktop/main.js` | Electron window, menu, offline fonts |
 | `desktop/fonts.css`, `desktop/fonts/` | Bundled fonts and their licenses |
 | `package.json` | Scripts and electron-builder settings |
+
+## Releasing a new version (with auto-update)
+
+1. Raise `"version"` in `package.json` (for example 1.2.0 → 1.2.1).
+2. Optionally write `release-notes/v1.2.1.md`; without it, GitHub writes notes from the commits.
+3. Commit, then tag and push: `git tag v1.2.1 && git push origin main v1.2.1`.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the Windows installer and Linux AppImage and publishes the release. Installed copies find it on their next start (and every 4 hours) and update themselves.
 
 ## Later: Steam
 

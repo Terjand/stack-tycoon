@@ -139,6 +139,10 @@ select{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border
 .dlg p{color:var(--mute);white-space:pre-line}
 .dlg .rowbtns{margin:16px 0 0;justify-content:flex-end}
 footer{color:var(--mute);font-size:13px;padding-bottom:28px}
+#upd{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#1c2126;border-radius:12px;padding:10px 14px}
+#upd[hidden]{display:none}
+#upd span{color:#c3cad0}
+#upd b{color:#fff}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.biz{grid-template-columns:74px minmax(0,1fr)}.ico{width:74px;height:74px}.ico svg{width:50px;height:50px}.item{grid-template-columns:40px minmax(0,1fr)}.item>:last-child{grid-column:1/-1}.item .mini{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -158,6 +162,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div id="next"><span>Next system:</span><b id="nextN"></b><span id="nextR"></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
     <button id="bug" hidden>Bug report incoming: patch it</button>
+    <div id="upd" hidden><span>Version <b id="updV"></b> is downloaded and ready.</span><button class="btn" id="updBtn">Restart and update</button></div>
   </div>
 </header>
 <nav><div class="wrap tabs" role="tablist" id="tabs"></div></nav>
@@ -606,6 +611,9 @@ function start(hot){
   }else sync();
   renderMode();show('biz');
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();return S});
+  // desktop app only: a new version has downloaded
+  window.desktop?.onUpdate(info=>{$('updV').textContent=String(info.version);$('upd').hidden=false;toast('Update '+info.version+' is ready');sound('unlock')});
+  $('updBtn').onclick=()=>{save();window.desktop?.restart()};
   setInterval(()=>{tick();bugs();lists()},250);
   setInterval(save,8000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{catchUp(S.last,Date.now());S.last=Date.now()}});
