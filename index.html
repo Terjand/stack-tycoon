@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack Tycoon</title>
+<meta name="claude:search" content="Stack Tycoon is an idle incremental game about building an IT empire, from a one-person help desk to web agencies, cloud platforms, data centers, AI labs and a satellite network. Click jobs to earn money, buy more units, hire sysadmins to automate, unlock milestones and upgrades, then sell the company for patents that boost the next run, and later take it public for shares and permanent perks. Includes achievements, timed market events and synthesized sound effects. Clean steel-grey control-room look with hand-drawn device icons. An idle clicker and tycoon game with no microtransactions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#1f2328);--ink:light-dark(#0b0d0f,#eef1f3);
+--mute:light-dark(#56606a,#98a2ab);--line:light-dark(#bcc4cb,#30363c);--tile:light-dark(#e9edf0,#262b30);
+--red:#e8251a;--top:#0b0d0f;--ok:light-dark(#0b0d0f,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--top);color:#f2f4f6}
+.hd{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 32px;padding-block:20px 18px;align-items:end}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Inter Tight";font-weight:700;font-size:18px;margin-bottom:10px}
+.brand svg{width:28px;height:28px}
+.cash{font-family:"Inter Tight";font-weight:700;font-size:clamp(34px,6vw,52px);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:#a9b2ba;font-size:15px}
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meter{border-top:1px solid #3a4148;padding-top:8px}
+.meter b{display:block;font-family:"Inter Tight";font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter span{color:#a9b2ba;font-size:13px}
+.boost b{color:var(--red)}
+#bug{grid-column:1/-1;justify-self:start;background:var(--red);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;min-height:44px;display:flex;gap:8px;align-items:center}
+#bug[hidden]{display:none}
+nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-index:5}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{color:#a9b2ba;padding:12px 14px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500;position:relative}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--red)}
+.tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:6px}
+.tabs i:empty{display:none}
+main{padding-block:20px 48px}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:8px 12px;min-height:40px;border-radius:7px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.biz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}
+.ico{position:relative;width:92px;height:92px;border-radius:12px;background:var(--tile);display:grid;place-items:center;transition:transform .08s}
+.ico:active{transform:scale(.95)}
+.ico svg{width:62px;height:62px;color:var(--ink)}
+.ico .lvl{position:absolute;left:6px;bottom:6px;background:var(--ink);color:var(--card);font-size:13px;font-weight:600;border-radius:6px;padding:0 6px;font-variant-numeric:tabular-nums}
+.ico.idle::after{content:"";position:absolute;inset:-3px;border-radius:14px;border:2px solid var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.2}}
+.k{fill:var(--ink)}.p{fill:var(--card)}.a{fill:var(--red)}.s{fill:var(--mute)}.t{fill:var(--tile)}
+.r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.r1 h3{font-size:18px}
+.ms{font-size:13px;color:var(--mute);white-space:nowrap}
+.bar{position:relative;height:28px;border-radius:8px;background:var(--tile);overflow:hidden;margin:8px 0 6px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);width:0}
+.bar i.fast{width:100%!important;background:repeating-linear-gradient(-45deg,var(--ink) 0 10px,color-mix(in srgb,var(--ink) 80%,var(--tile)) 10px 20px)}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:14px;color:#fff;mix-blend-mode:difference}
+.r2{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:8px}
+.buy{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--red);color:#fff;border-radius:9px;padding:9px 12px;min-height:44px;font-weight:600}
+.buy b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.buy:disabled,.btn:disabled{background:var(--tile);color:var(--mute);cursor:default}
+.biz.off .ico svg{opacity:.35}
+.biz.off .bar,.biz.off .r2{opacity:.4}
+.list{display:grid;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center}
+.item .mini{width:48px;height:48px;border-radius:10px;background:var(--tile);display:grid;place-items:center}
+.item .mini svg{width:34px;height:34px}
+.item h3{font-size:16px}
+.item p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.btn{background:var(--red);color:#fff;border-radius:9px;padding:9px 14px;min-height:44px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn.dark{background:var(--ink);color:var(--card)}
+.done{color:var(--mute);font-weight:600;font-size:14px}
+h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.lead{color:var(--mute);max-width:68ch;margin:0 0 18px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:20px}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.big b{display:block;font-family:"Inter Tight";font-size:clamp(26px,4vw,38px);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.big span{color:var(--mute);font-size:14px}
+.big .hot{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.big .hot span{color:color-mix(in srgb,var(--card) 70%,var(--ink))}
+.prog{height:8px;border-radius:9px;background:var(--tile);overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--red)}
+.rowbtns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
+textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+select{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 24px;margin:0 0 24px}
+.stats div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.stats b{font-variant-numeric:tabular-nums}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:var(--top);color:#fff;border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0004;animation:in .25s}
+@keyframes in{from{transform:translateY(10px);opacity:0}}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:30;padding:16px}
+.modal[hidden]{display:none}
+.dlg{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:440px;width:100%}
+.dlg h2{font-size:26px}
+.dlg p{color:var(--mute)}
+.dlg .rowbtns{margin:16px 0 0;justify-content:flex-end}
+footer{color:var(--mute);font-size:13px;padding-bottom:28px}
+#ev{grid-column:1/-1;border:1px solid var(--red);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+#ev[hidden]{display:none}
+#ev b{font-family:"Inter Tight";font-size:17px}
+#ev span{color:#c3cad0;font-size:14px}
+#ev em{font-style:normal;color:var(--red);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
+.biz.hot{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.ach div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ach h3{font-size:15px}
+.ach p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.ach .no{opacity:.45;background:transparent}
+.ach .yes{border-color:var(--ink)}
+.ach .yes h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
+.item.lock{opacity:.5}
+.set{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:0 0 16px}
+.set label{display:flex;gap:8px;align-items:center}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+input[type=range]{accent-color:var(--red);width:160px}
+@media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.biz{grid-template-columns:74px minmax(0,1fr)}.ico{width:74px;height:74px}.ico svg{width:50px;height:50px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div>
+      <div class="brand"><svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/><circle cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="25.5" r="1.5" fill="#fff"/></svg>Stack Tycoon</div>
+      <div class="cash" id="cash">$0</div>
+      <div class="sub" id="cashsub">Click the help desk headset to close your first ticket.</div>
+    </div>
+    <div class="meters">
+      <div class="meter"><b id="ips">$0/s</b><span>Automated income</span></div>
+      <div class="meter"><b id="pat">0</b><span>Patents · <span id="patb">+0%</span> profit</span></div>
+    </div>
+    <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
+    <button id="bug" hidden>Bug report incoming: patch it</button>
+  </div>
+</header>
+<nav><div class="wrap tabs" role="tablist" id="tabs">
+  <button role="tab" data-v="biz" aria-selected="true">Businesses</button>
+  <button role="tab" data-v="up" aria-selected="false">Upgrades<i id="nUp"></i></button>
+  <button role="tab" data-v="mgr" aria-selected="false">Sysadmins<i id="nMgr"></i></button>
+  <button role="tab" data-v="pat" aria-selected="false">Patents<i id="nPat"></i></button>
+  <button role="tab" data-v="ipo" aria-selected="false">IPO<i id="nIpo"></i></button>
+  <button role="tab" data-v="ms" aria-selected="false">Milestones</button>
+  <button role="tab" data-v="ach" aria-selected="false">Achievements</button>
+  <button role="tab" data-v="st" aria-selected="false">Stats</button>
+</div></nav>
+<main class="wrap">
+  <section id="v-biz">
+    <div class="bar-top">
+      <div class="seg" id="mode"></div>
+      <span class="hint">Click an icon to run a job. Hire sysadmins to keep them running.</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="v-up" hidden>
+    <h2>Upgrades</h2>
+    <p class="lead">One-time purchases that multiply profits. They reset when you sell the company.</p>
+    <div class="rowbtns"><button class="btn dark" id="buyAllUp">Buy all affordable</button></div>
+    <div class="list" id="upList"></div>
+  </section>
+  <section id="v-mgr" hidden>
+    <h2>Sysadmins</h2>
+    <p class="lead">Each sysadmin keeps one business running on its own, even while the game is closed.</p>
+    <div class="list" id="mgrList"></div>
+  </section>
+  <section id="v-pat" hidden>
+    <h2>Patents</h2>
+    <p class="lead">Sell the company to cash in patents from everything you've earned this era (since your last IPO). Each patent you hold adds profit to every business. You restart with a single help desk, but patents and patent upgrades stay.</p>
+    <div class="big">
+      <div class="hot"><b id="pClaim">0</b><span>Patents you'd gain by selling now</span></div>
+      <div><b id="pHave">0</b><span>Patents held</span></div>
+      <div><b id="pBonus">+0%</b><span>Profit bonus (<span id="pPer">2%</span> per patent)</span></div>
+    </div>
+    <div class="prog" style="height:10px"><i id="pNext" style="width:0"></i></div>
+    <p class="hint" id="pNextTxt"></p>
+    <div class="rowbtns"><button class="btn" id="sell">Sell the company</button></div>
+    <h2 style="font-size:24px">Patent upgrades</h2>
+    <p class="lead">Spending patents lowers your held count, and with it the per-patent bonus. Spend when the multiplier is worth more.</p>
+    <div class="list" id="puList"></div>
+  </section>
+  <section id="v-ipo" hidden>
+    <h2>Initial public offering</h2>
+    <p class="lead">The long game. Take the company public to turn this era's patents into shares. An IPO resets everything a sale does, plus your patents and patent upgrades. Shares are permanent: each one adds +100% to all profit, and holding enough of them unlocks perks for every future run.</p>
+    <div class="big">
+      <div class="hot"><b id="iGain">0</b><span>Shares you'd get by going public now</span></div>
+      <div><b id="iHave">0</b><span>Shares held</span></div>
+      <div><b id="iBonus">×1</b><span>Profit multiplier from shares</span></div>
+    </div>
+    <p class="hint" id="iTxt"></p>
+    <div class="rowbtns"><button class="btn" id="ipo">Go public</button></div>
+    <h2 style="font-size:24px">Shareholder perks</h2>
+    <p class="lead">Unlocked by the number of shares you hold. Nothing is spent.</p>
+    <div class="list" id="perkList"></div>
+  </section>
+  <section id="v-ach" hidden>
+    <h2>Achievements</h2>
+    <p class="lead" id="achTxt"></p>
+    <div class="ach" id="achList"></div>
+  </section>
+  <section id="v-ms" hidden>
+    <h2>Milestones</h2>
+    <p class="lead">Owning 25, 50, 100, 200, 300 and 400 of a business doubles its speed each time. From 500 on, every 100 more triples its profit; from 1,750, every 250 multiplies it by 5. Owning the same count of every business doubles all profit.</p>
+    <div class="list" id="msList"></div>
+  </section>
+  <section id="v-st" hidden>
+    <h2>Stats</h2>
+    <div class="stats" id="stats"></div>
+    <h2 style="font-size:24px">Settings</h2>
+    <div class="set">
+      <label for="notation">Number format <select id="notation"><option value="short">Short names (1.23 M)</option><option value="sci">Scientific (1.23e6)</option></select></label>
+      <label for="sound"><input type="checkbox" id="sound"> Sound effects</label>
+      <label for="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+    </div>
+    <p class="lead">Progress saves automatically in this browser. Copy your save to move it elsewhere, or paste one below to load it.</p>
+    <textarea id="saveBox" aria-label="Save data" spellcheck="false"></textarea>
+    <div class="rowbtns">
+      <button class="btn dark" id="exp">Copy save</button>
+      <button class="btn dark" id="imp">Load pasted save</button>
+      <button class="btn" id="wipe">Erase all progress</button>
+    </div>
+  </section>
+</main>
+<footer class="wrap">No ads, no purchases, no premium currency. Every bonus is earned in play.</footer>
+<div id="toasts" aria-live="polite"></div>
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true"><h2 id="mT"></h2><p id="mB"></p><div class="rowbtns"><button class="btn dark" id="mNo">Cancel</button><button class="btn" id="mOk">OK</button></div></div></div>
+<script>
+{
+const ICON={
+desk:'<path d="M13 35a19 19 0 0 1 38 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><rect x="8" y="31" width="12" height="19" rx="5" class="k"/><rect x="44" y="31" width="12" height="19" rx="5" class="k"/><rect x="11" y="34" width="3" height="12" rx="1.5" class="s"/><path d="M50 50c0 6-6 8-13 8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="34" cy="58" r="4" class="a"/>',
+web:'<rect x="5" y="11" width="54" height="42" rx="6" class="k"/><rect x="9" y="21" width="46" height="28" rx="2" class="p"/><circle cx="12" cy="16" r="2" class="a"/><circle cx="18" cy="16" r="2" class="s"/><circle cx="24" cy="16" r="2" class="s"/><rect x="13" y="25" width="22" height="5" rx="1" class="a"/><rect x="13" y="34" width="38" height="3" rx="1" class="s"/><rect x="13" y="40" width="28" height="3" rx="1" class="s"/><rect x="40" y="25" width="11" height="5" rx="1" class="k"/>',
+app:'<rect x="17" y="4" width="30" height="56" rx="7" class="k"/><rect x="20" y="11" width="24" height="40" rx="2" class="p"/><rect x="23" y="15" width="8" height="8" rx="2" class="a"/><rect x="33" y="15" width="8" height="8" rx="2" class="s"/><rect x="23" y="26" width="8" height="8" rx="2" class="s"/><rect x="33" y="26" width="8" height="8" rx="2" class="k"/><rect x="23" y="37" width="8" height="8" rx="2" class="k"/><rect x="33" y="37" width="8" height="8" rx="2" class="s"/><rect x="28" y="54" width="8" height="2.5" rx="1" class="p"/>',
+host:'<rect x="8" y="8" width="48" height="13" rx="3" class="k"/><rect x="8" y="25" width="48" height="13" rx="3" class="k"/><rect x="8" y="42" width="48" height="13" rx="3" class="k"/><circle cx="15" cy="14.5" r="2.2" class="a"/><circle cx="15" cy="31.5" r="2.2" class="p"/><circle cx="15" cy="48.5" r="2.2" class="p"/><rect x="30" y="13" width="20" height="3" rx="1" class="s"/><rect x="30" y="30" width="20" height="3" rx="1" class="s"/><rect x="30" y="47" width="20" height="3" rx="1" class="s"/>',
+cloud:'<path d="M18 48a11 11 0 0 1-1-22 15 15 0 0 1 29-3 12 12 0 0 1 2 25z" class="k"/><path d="M32 30v14M26 36l6-6 6 6" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 30a8 8 0 0 1 6-4" fill="none" stroke="var(--mute)" stroke-width="2" stroke-linecap="round"/>',
+shield:'<path d="M32 5l22 8v16c0 14-9 24-22 30C19 53 10 43 10 29V13z" class="k"/><path d="M32 5l22 8v16c0 14-9 24-22 30z" class="s" opacity=".35"/><rect x="23" y="29" width="18" height="15" rx="3" class="a"/><path d="M26 29v-4a6 6 0 0 1 12 0v4" fill="none" stroke="var(--red)" stroke-width="3.5"/><circle cx="32" cy="36" r="2.2" class="p"/>',
+dc:'<path d="M4 54h56" stroke="currentColor" stroke-width="3"/><rect x="7" y="12" width="14" height="42" rx="2" class="k"/><rect x="25" y="12" width="14" height="42" rx="2" class="k"/><rect x="43" y="12" width="14" height="42" rx="2" class="k"/><g class="s"><rect x="10" y="17" width="8" height="2"/><rect x="10" y="23" width="8" height="2"/><rect x="10" y="29" width="8" height="2"/><rect x="28" y="17" width="8" height="2"/><rect x="28" y="23" width="8" height="2"/><rect x="28" y="29" width="8" height="2"/><rect x="46" y="17" width="8" height="2"/><rect x="46" y="23" width="8" height="2"/><rect x="46" y="29" width="8" height="2"/></g><circle cx="14" cy="45" r="2" class="a"/><circle cx="32" cy="45" r="2" class="p"/><circle cx="50" cy="45" r="2" class="a"/><path d="M14 8c6-4 30-4 36 0" fill="none" stroke="var(--mute)" stroke-width="2.5" stroke-linecap="round"/>',
+ai:'<g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M22 6v8M32 6v8M42 6v8M22 50v8M32 50v8M42 50v8M6 22h8M6 32h8M6 42h8M50 22h8M50 32h8M50 42h8"/></g><rect x="13" y="13" width="38" height="38" rx="6" class="k"/><g stroke="var(--mute)" stroke-width="1.8"><path d="M22 24l10 8-10 8M32 32h10M42 22v20"/></g><circle cx="22" cy="24" r="3" class="p"/><circle cx="22" cy="40" r="3" class="p"/><circle cx="32" cy="32" r="3.5" class="a"/><circle cx="42" cy="22" r="3" class="p"/><circle cx="42" cy="42" r="3" class="p"/>',
+quantum:'<g fill="none" stroke="currentColor" stroke-width="3"><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-60 32 32)"/></g><circle cx="32" cy="32" r="6" class="a"/><circle cx="58" cy="32" r="3.5" class="k"/><circle cx="19" cy="9.5" r="3.5" class="k"/><circle cx="19" cy="54.5" r="3.5" class="s"/>',
+sat:'<rect x="3" y="24" width="18" height="16" rx="1.5" class="k" transform="rotate(-20 12 32)"/><rect x="43" y="24" width="18" height="16" rx="1.5" class="k" transform="rotate(-20 52 32)"/><path d="M21 32h22" stroke="currentColor" stroke-width="3"/><rect x="25" y="22" width="14" height="20" rx="3" class="s"/><rect x="25" y="22" width="14" height="7" rx="3" class="k"/><path d="M32 42v6" stroke="currentColor" stroke-width="3"/><path d="M24 54a10 10 0 0 1 16 0" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="50" r="2.5" class="a"/>'
+};
+const svg=k=>'<svg viewBox="0 0 64 64" aria-hidden="true">'+ICON[k]+'</svg>';
+
+// name, base cost, cost growth, cycle seconds, revenue per unit per cycle, icon, sysadmin cost, sysadmin name
+const B=[
+ ['Help desk',5,1.07,1,1,'desk',1e3,'Riley, night-shift tech'],
+ ['Web agency',72,1.15,3,54,'web',15e3,'Sam, front-end lead'],
+ ['App studio',900,1.14,6,600,'app',1e5,'Jo, mobile architect'],
+ ['Web hosting',11e3,1.13,12,4800,'host',5e5,'Alex, network engineer'],
+ ['Cloud platform',13e4,1.12,30,55e3,'cloud',12e6,'Kim, platform SRE'],
+ ['Security firm',16e5,1.11,90,66e4,'shield',1e8,'Morgan, security chief'],
+ ['Data center',2e7,1.10,300,8e6,'dc',11e8,'Taylor, facilities lead'],
+ ['AI lab',25e7,1.09,1200,1e8,'ai',11e9,'Quinn, research director'],
+ ['Quantum lab',32e8,1.08,4800,12e8,'quantum',25e10,'Avery, lab physicist'],
+ ['Satellite net',4e10,1.07,21600,32e9,'sat',4e12,'Casey, mission control']
+].map(a=>({n:a[0],b:a[1],g:a[2],t:a[3],r:a[4],ic:a[5],mc:a[6],mn:a[7]}));
+const N=B.length;
+
+const SPD=[25,50,100,200,300,400];
+const P3=[];for(let x=500;x<=1500;x+=100)P3.push(x);
+const P5=[];for(let x=1750;x<=5000;x+=250)P5.push(x);
+const MS=[...SPD,...P3,...P5];
+const ALLMS=[25,50,100,200,300,400,500,750,1000,1500,2000,3000,4000,5000];
+
+const roman=n=>['','','II','III','IV','V','VI','VII','VIII','IX','X'][n]||String(n);
+const UPN=[
+ ['Ticket macros','Remote desktop','Knowledge base','Chatbot triage','Self-service portal','Follow-the-sun shifts'],
+ ['Component library','CDN caching','Static site builds','Design tokens','A/B testing','Headless CMS'],
+ ['Hot reload','Crash analytics','Cross-platform SDK','Push campaigns','Beta channel','Store optimisation'],
+ ['NVMe arrays','Auto-renewals','One-click installs','Edge caching','DDoS scrubbing','IPv6 rollout'],
+ ['Autoscaling','Spot instances','Container orchestration','Serverless functions','Multi-region','Reserved capacity'],
+ ['Zero trust','Penetration testing','SOC automation','Bug bounty program','Threat intel feeds','Red team'],
+ ['Liquid cooling','Hot aisle containment','Solar roof','Fiber backbone','Modular pods','Heat reuse'],
+ ['GPU clusters','Mixed precision','Synthetic data','Model distillation','Eval harness','Custom silicon'],
+ ['Error correction','Dilution fridge','Qubit stacking','Cryo-CMOS','Photon links','Logical qubits'],
+ ['Laser links','Reusable launches','Phased arrays','Ground stations','Orbit shells','Debris tracking']];
+const ALLN=['Agile standups','Continuous integration','Infrastructure as code','Observability stack','Platform team','Chaos engineering','Internal dev portal','Remote-first office'];
+const UP=[];
+for(let r=0;r<26;r++){
+  const nm=k=>k+(r>=6?' '+roman(Math.floor(r/6)+1):'');
+  B.forEach((b,i)=>UP.push({id:'u'+r+'_'+i,b:i,m:3,cost:2.5e5*10**(r*4+i*.32),name:nm(UPN[i][r%6]),d:b.n+' profit ×3'}));
+  UP.push({id:'a'+r,b:-1,m:3,cost:2.5e5*10**(r*4+3.6),name:ALLN[r%8]+(r>=8?' '+roman(Math.floor(r/8)+1):''),d:'All profit ×3'});
+  if(r%3===1)UP.push({id:'q'+r,b:-2,v:.01,cost:2.5e5*10**(r*4+2.2),name:'Patent attorney '+roman(Math.floor(r/3)+1),d:'Each patent gives +1% more'});
+}
+UP.sort((a,b)=>a.cost-b.cost);
+
+const PU=[];
+['Open-source foundation','Standards committee','Industry consortium','Global license pool','Tech giant merger','Planetary grid deal','Orbital charter','Interplanetary net'].forEach((n,k)=>PU.push({id:'pa'+k,type:'all',m:5,cost:20*10**(k*1.5),name:n,d:'All profit ×5'}));
+for(let r=0;r<5;r++)B.forEach((b,i)=>PU.push({id:'pb'+r+'_'+i,type:'biz',b:i,m:9,cost:Math.round(5*10**(r*1.8+i*.18)),name:b.n+' patent '+roman(r+1)||'',d:b.n+' profit ×9'}));
+[100,1e5,1e8,1e11].forEach((c,k)=>PU.push({id:'ps'+k,type:'speed',cost:c,name:'Faster CPUs '+(roman(k+1)||'I'),d:'Every business runs twice as fast'}));
+[50,5e4,5e7,5e10].forEach((c,k)=>PU.push({id:'pp'+k,type:'pct',v:.01,cost:c,name:'Patent portfolio '+(roman(k+1)||'I'),d:'Each patent gives +1% more'}));
+PU.forEach(p=>p.name=p.name.replace(/ $/,' I'));
+PU.sort((a,b)=>a.cost-b.cost);
+
+const DEF=()=>({v:1,cash:0,owned:[1,0,0,0,0,0,0,0,0,0],prog:Array(N).fill(0),run:Array(N).fill(false),mgr:Array(N).fill(false),up:[],pu:[],patents:0,spent:0,life:0,total:0,best:0,runs:0,clicks:0,bugs:0,start:Date.now(),first:Date.now(),last:Date.now(),mode:'1',notation:'short',boostUntil:0,boostM:1,nextBug:Date.now()+150e3,
+  cyc:0,shares:0,ipos:0,ach:[],events:0,ev:{b:-1,m:1,until:0,k:0},nextEv:Date.now()+300e3,sound:true,vol:.5});
+let S=DEF();
+
+// shareholder perks, unlocked by shares held
+const PERK=[[3,'Seed capital','Start every run with $1.00 M cash'],[10,'Turnkey ops','Start every run with sysadmins for your first three businesses'],[20,'Bug triage bot','Bug reports show up twice as often'],[35,'Auto-procurement','Upgrades buy themselves as soon as you can afford them'],[50,'Franchise kit','Start every run with 25 of each of the first five businesses'],[80,'Hype machine','Market events last twice as long'],[120,'Full staff','Start every run with every sysadmin hired'],[200,'Angel network','Selling the company grants twice the patents'],[400,'Head start','Start every run with $1.00 T cash']];
+const perk=n=>S.shares>=n;
+
+// timed market events: business, multiplier, name, blurb
+const EV=[[0,10,'Printer apocalypse','Every office printer jammed at once. Help desk profit ×10'],[1,6,'Rebrand season','Everyone wants a new website. Web agency profit ×6'],[2,6,'Viral app','Your client hit #1 on the charts. App studio profit ×6'],[3,5,'Holiday traffic spike','Shops scale up for the sales rush. Web hosting profit ×5'],[4,5,'Rival cloud outage','Customers are migrating to you. Cloud platform profit ×5'],[5,8,'Zero-day panic','A big vulnerability made the news. Security firm profit ×8'],[6,5,'Heat wave contracts','Competitors overheated. Data center profit ×5'],[7,8,'Hype cycle','Investors can\'t stop talking about AI. AI lab profit ×8'],[8,6,'Breakthrough paper','Your qubits made the cover. Quantum lab profit ×6'],[9,5,'Launch window','Clear skies over the pad. Satellite net profit ×5'],[-1,3,'Tech conference week','Deals everywhere. All profit ×3']];
+const evOn=()=>Date.now()<S.ev.until;
+const evM=i=>evOn()&&(S.ev.b===-1||S.ev.b===i)?S.ev.m:1;
+const KEY='stack-tycoon-save-v1';
+
+// derived
+let MU=Array(N).fill(1),SP=Array(N).fill(1),PCT=.02;
+function recalc(){
+  const up=new Set(S.up),pu=new Set(S.pu);
+  let all=1,spd=1;PCT=.02;
+  const per=Array(N).fill(1);
+  for(const u of UP)if(up.has(u.id)){if(u.b>=0)per[u.b]*=u.m;else if(u.b===-1)all*=u.m;else PCT+=u.v}
+  for(const p of PU)if(pu.has(p.id)){if(p.type==='all')all*=p.m;else if(p.type==='biz')per[p.b]*=p.m;else if(p.type==='speed')spd*=2;else PCT+=p.v}
+  const mn=Math.min(...S.owned);
+  for(const t of ALLMS)if(mn>=t)all*=2;
+  all*=(1+.02*S.ach.length)*(1+S.shares);
+  for(let i=0;i<N;i++){
+    const o=S.owned[i];let s=spd,m=per[i]*all;
+    for(const t of SPD)if(o>=t)s*=2;
+    for(const t of P3)if(o>=t)m*=3;
+    for(const t of P5)if(o>=t)m*=5;
+    SP[i]=s;MU[i]=m;
+  }
+}
+const pb=()=>1+Math.max(0,S.patents-S.spent)*PCT;
+const boost=()=>Date.now()<S.boostUntil?S.boostM:1;
+const cyc=i=>B[i].t/SP[i];
+const pay=i=>B[i].r*S.owned[i]*MU[i]*pb()*boost()*evM(i);
+const ips=()=>{let s=0;for(let i=0;i<N;i++)if(S.mgr[i]&&S.owned[i])s+=pay(i)/cyc(i);return s};
+const pmul=()=>perk(200)?2:1;
+const patentsFor=t=>Math.floor(100*pmul()*Math.sqrt(t/1e12));
+const claim=()=>Math.max(0,patentsFor(S.cyc)-S.patents);
+const sharesFor=p=>Math.floor(10*Math.sqrt(p/1e6));
+
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc','SxDc','SpDc','OcDc','NoDc','Vg','UVg','DVg','TVg','QaVg','QiVg','SxVg','SpVg','OcVg','NoVg','Tg','UTg','DTg','TTg','QaTg','QiTg','SxTg','SpTg','OcTg','NoTg','Qd'];
+function num(n){
+  if(!isFinite(n))return '∞';
+  if(n<1e3)return n<100&&n%1?n.toFixed(n<10?2:1):Math.floor(n).toString();
+  const e=Math.floor(Math.log10(n)/3);
+  if(S.notation==='sci'||e>=SUF.length){const x=n.toExponential(2).split('e');return x[0]+'e'+(+x[1])}
+  return (n/10**(e*3)).toFixed(2)+' '+SUF[e];
+}
+const money=n=>'$'+num(n);
+const intf=n=>Math.floor(n).toLocaleString('en-US');
+function dur(s){
+  if(s<60)return s.toFixed(s<10?1:0)+'s';
+  s=Math.floor(s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
+  if(d)return d+'d '+h+'h';
+  if(h)return h+'h '+m+'m';
+  return m+'m '+String(x).padStart(2,'0')+'s';
+}
+
+// achievements: each one unlocked adds +2% to all profit
+const A=[];
+const ad=(id,n,d,f)=>A.push({id,n,d,f});
+B.forEach((b,i)=>[1,100,500,1000,2500].forEach(t=>ad('o'+i+'_'+t,t===1?b.n+' opened':b.n+' ×'+intf(t),t===1?'Open your '+b.n:'Own '+intf(t)+' at once',()=>S.owned[i]>=t)));
+[[1e3,'First invoice'],[1e6,'Seven figures'],[1e9,'Unicorn valuation'],[1e12,'Trillion-dollar stack'],[1e15,'Quadrillion club'],[1e18,'Planet-scale'],[1e24,'Septillion server farm'],[1e30,'Dyson data center'],[1e45,'Galactic backbone'],[1e60,'Vigintillionaire'],[1e80,'More than atoms'],[1e100,'Googol']].forEach(([x,n],k)=>ad('e'+k,n,()=>'Earn '+money(x)+' in total',()=>S.total>=x));
+[[100,'Hands-on'],[1000,'Click ops'],[10000,'Repetitive strain']].forEach(([x,n],k)=>ad('c'+k,n,'Run '+intf(x)+' jobs by hand',()=>S.clicks>=x));
+[[1,'First patch'],[10,'Hotfix habit'],[50,'Bug hunter'],[250,'Zero open issues']].forEach(([x,n],k)=>ad('g'+k,n,'Patch '+intf(x)+' bug report'+(x>1?'s':''),()=>S.bugs>=x));
+ad('mall','Fully staffed','Hire all ten sysadmins in one run',()=>S.mgr.every(Boolean));
+[[10,'Tinkerer'],[50,'Optimiser'],[100,'Architect'],[200,'Over-engineered']].forEach(([x,n],k)=>ad('u'+k,n,'Own '+x+' upgrades in one run',()=>S.up.length>=x));
+[[1,'Exit strategy'],[5,'Serial founder'],[25,'Startup factory'],[100,'Exit machine']].forEach(([x,n],k)=>ad('s'+k,n,'Sell the company '+(x>1?x+' times':'once'),()=>S.runs>=x));
+[[1,'Ring the bell'],[3,'Market darling'],[10,'Index fund']].forEach(([x,n],k)=>ad('i'+k,n,'Go public '+(x>1?x+' times':'once'),()=>S.ipos>=x));
+[[1,'Right place, right time'],[10,'Trend rider'],[50,'Market whisperer']].forEach(([x,n],k)=>ad('v'+k,n,'Catch '+x+' market event'+(x>1?'s':''),()=>S.events>=x));
+[[1e3,'Patent pending'],[1e6,'Patent troll']].forEach(([x,n],k)=>ad('p'+k,n,'Hold '+num(x)+' patents',()=>S.patents-S.spent>=x));
+
+// sound: tiny synth blips, made in the browser
+let AC=null;
+const SFX={click:[[660,.04]],done:[[990,.03]],buy:[[520,.05],[780,.07]],up:[[660,.06],[880,.06],[1320,.12]],ach:[[784,.1],[988,.1],[1175,.1],[1568,.25]],bug:[[330,.08],[247,.12]],ev:[[440,.1],[554,.1],[659,.18]],sell:[[392,.1],[523,.1],[659,.1],[784,.3]],ipo:[[262,.12],[392,.12],[523,.12],[659,.12],[784,.12],[1047,.4]]};
+function snd(k){
+  if(!S.sound||!S.vol||!AC)return;
+  try{
+    if(AC.state==='suspended')AC.resume();
+    let t=AC.currentTime;
+    for(const[f,d]of SFX[k]){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18*S.vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.8}
+  }catch{}
+}
+let achSet=new Set();
+function checkAch(){
+  let n=0;
+  for(const a of A)if(!achSet.has(a.id)&&a.f()){achSet.add(a.id);S.ach.push(a.id);n++;toast('Achievement: '+a.n+' (+2% profit)')}
+  if(n){recalc();snd('ach')}
+}
+
+function earn(x){S.cash+=x;S.life+=x;S.total+=x;S.cyc+=x}
+function step(dt){
+  for(let i=0;i<N;i++){
+    if(!S.owned[i]||!(S.mgr[i]||S.run[i]))continue;
+    const t=cyc(i);S.prog[i]+=dt;
+    if(S.prog[i]>=t){
+      if(S.mgr[i]){const c=Math.floor(S.prog[i]/t);earn(pay(i)*c);S.prog[i]-=c*t}
+      else{earn(pay(i));S.prog[i]=0;S.run[i]=false;if(dt<1)snd('done')}
+    }
+  }
+  if(S.cash>S.best)S.best=S.cash;
+}
+
+// buying
+function cost(i,k){const b=B[i],r=b.g;return b.b*r**S.owned[i]*(r**k-1)/(r-1)}
+function maxBuy(i){const b=B[i],r=b.g;return Math.max(0,Math.floor(Math.log(S.cash*(r-1)/(b.b*r**S.owned[i])+1)/Math.log(r)))}
+function qty(i){
+  const m=S.mode;
+  if(m==='max')return Math.max(1,maxBuy(i));
+  if(m==='next'){const o=S.owned[i];const n=MS.find(t=>t>o);return n?n-o:Math.max(1,maxBuy(i))}
+  return +m;
+}
+function buy(i){
+  const k=qty(i),c=cost(i,k);
+  if(k<1||c>S.cash)return;
+  const before=S.owned[i],mnBefore=Math.min(...S.owned);
+  S.cash-=c;S.owned[i]+=k;recalc();
+  for(const t of MS)if(before<t&&S.owned[i]>=t)toast(B[i].n+' reached '+t+': '+msReward(t));
+  const mn=Math.min(...S.owned);
+  for(const t of ALLMS)if(mnBefore<t&&mn>=t)toast('Every business at '+t+': all profit ×2');
+  if(before===0)toast(B[i].n+' is open for business');
+  snd('buy');
+}
+const msReward=t=>SPD.includes(t)?'speed ×2':P3.includes(t)?'profit ×3':'profit ×5';
+function runJob(i){if(S.owned[i]&&!S.run[i]&&!S.mgr[i]){S.run[i]=true;S.clicks++;snd('click')}}
+function buyAllUp(quiet){let n=0;for(const u of UP)if(!S.up.includes(u.id)&&u.cost<=S.cash){S.cash-=u.cost;S.up.push(u.id);n++}if(n){recalc();if(!quiet){toast('Bought '+n+' upgrade'+(n>1?'s':''));snd('up')}}return n}
+// start a fresh run, keeping the given fields, then apply shareholder perks
+function newRun(keep){
+  S=Object.assign(DEF(),keep);
+  if(perk(400))S.cash=1e12;else if(perk(3))S.cash=1e6;
+  if(perk(50))for(let i=0;i<5;i++)S.owned[i]=Math.max(S.owned[i],25);
+  if(perk(120))S.mgr.fill(true);else if(perk(10))for(let i=0;i<3;i++)S.mgr[i]=true;
+  recalc();save();show('biz');
+}
+const keepAlways=()=>({total:S.total,best:S.best,clicks:S.clicks,bugs:S.bugs,first:S.first,mode:S.mode,notation:S.notation,ach:S.ach,shares:S.shares,ipos:S.ipos,events:S.events,sound:S.sound,vol:S.vol,runs:S.runs,nextBug:S.nextBug,nextEv:S.nextEv});
+
+// UI
+const $=id=>document.getElementById(id);
+const set=(el,v)=>{if(el._v!==v){el._v=v;el.textContent=v}};
+const MODES=[['1','×1'],['10','×10'],['100','×100'],['next','Next'],['max','Max']];
+function renderMode(){$('mode').innerHTML=MODES.map(([v,l])=>`<button data-mode="${v}" aria-pressed="${S.mode===v}">${l}</button>`).join('')}
+$('grid').innerHTML=B.map((b,i)=>`<article class="biz" id="b${i}">
+<button class="ico" data-run="${i}" id="ic${i}" aria-label="Run ${b.n} job">${svg(b.ic)}<span class="lvl" id="o${i}">0</span></button>
+<div><div class="r1"><h3>${b.n}</h3><span class="ms" id="m${i}"></span></div>
+<div class="bar"><i id="f${i}"></i><span id="p${i}"></span></div>
+<div class="r2"><span id="t${i}"></span><span id="g${i}"></span></div>
+<button class="buy" data-buy="${i}" id="y${i}"><span id="yq${i}"></span><b id="yc${i}"></b></button></div></article>`).join('');
+const E=B.map((_,i)=>({card:$('b'+i),ic:$('ic'+i),o:$('o'+i),m:$('m'+i),f:$('f'+i),p:$('p'+i),t:$('t'+i),g:$('g'+i),y:$('y'+i),yq:$('yq'+i),yc:$('yc'+i)}));
+
+function frame(){
+  set($('cash'),money(S.cash));
+  const inc=ips();
+  set($('ips'),money(inc)+'/s');
+  set($('pat'),num(S.patents-S.spent));
+  set($('patb'),'+'+num((pb()-1)*100)+'%');
+  const bo=Date.now()<S.boostUntil;
+  $('ips').parentNode.classList.toggle('boost',bo);
+  set($('cashsub'),bo?'Patch bonus: profit ×'+S.boostM+' for '+dur((S.boostUntil-Date.now())/1e3):S.life<20?'Click the help desk headset to close your first ticket.':'Earned this run: '+money(S.life));
+  const eo=evOn();
+  $('ev').hidden=!eo;
+  if(eo){const x=EV[S.ev.k];set($('evN'),x[2]);set($('evD'),x[3]);set($('evT'),dur((S.ev.until-Date.now())/1e3)+' left')}
+  for(let i=0;i<N;i++){
+    const e=E[i],o=S.owned[i],t=cyc(i),on=o>0;
+    e.card.classList.toggle('off',!on);
+    e.card.classList.toggle('hot',on&&evM(i)>1&&S.ev.b===i);
+    set(e.o,intf(o));
+    const nx=MS.find(x=>x>o);
+    set(e.m,nx?'next at '+intf(nx):'all milestones');
+    const fast=S.mgr[i]&&t<.25;
+    e.f.classList.toggle('fast',fast);
+    if(!fast)e.f.style.width=(on?Math.min(100,S.prog[i]/t*100):0)+'%';
+    set(e.p,on?(fast?money(pay(i)/t)+'/s':money(pay(i))):'Locked');
+    set(e.t,on?(S.mgr[i]||S.run[i]?dur(Math.max(0,t-S.prog[i]))+' left':dur(t)+' per job'):dur(t)+' per job');
+    set(e.g,S.mgr[i]?'Automated':on?'Manual':'');
+    e.ic.classList.toggle('idle',on&&!S.mgr[i]&&!S.run[i]&&S.total<5e5);
+    const k=qty(i),c=cost(i,k);
+    e.y.disabled=c>S.cash;
+    set(e.yq,on?'Buy ×'+k:'Open');
+    set(e.yc,money(c));
+  }
+}
+
+function lists(){
+  checkAch();
+  if(perk(35))buyAllUp(true);
+  const sg=sharesFor(S.patents);
+  set($('nIpo'),sg>=Math.max(1,S.shares*.5)?'+'+num(sg):'');
+  if(view==='ipo'){
+    set($('iGain'),'+'+num(sg));set($('iHave'),num(S.shares));set($('iBonus'),'×'+num(1+S.shares));
+    const need=1e6*((sg+1)/10)**2;
+    set($('iTxt'),'Next share at '+num(need)+' patents earned this era ('+num(S.patents)+' so far). Patents are earned by selling the company.');
+    $('ipo').disabled=sg<1;
+    const key='i'+S.shares+S.notation;
+    if(key!==lk.ipo){lk.ipo=key;$('perkList').innerHTML=PERK.map(([n,t,d])=>`<div class="item${perk(n)?'':' lock'}"><div class="mini">${svg(perk(n)?'sat':'shield')}</div><div><h3>${t}</h3><p>${d}</p></div><span class="done">${perk(n)?'Active':num(n)+' shares'}</span></div>`).join('')}
+  }
+  if(view==='ach'){
+    const key='a'+S.ach.length+S.notation;
+    if(key!==lk.ach){lk.ach=key;
+      set($('achTxt'),S.ach.length+' of '+A.length+' unlocked. Each one adds +2% to all profit (now +'+S.ach.length*2+'%).');
+      $('achList').innerHTML=A.map(a=>`<div class="${achSet.has(a.id)?'yes':'no'}"><h3>${a.n}</h3><p>${typeof a.d==='function'?a.d():a.d}</p></div>`).join('')}
+  }
+  const up=new Set(S.up),pu=new Set(S.pu);
+  const ups=UP.filter(u=>!up.has(u.id)).slice(0,14);
+  const nU=UP.filter(u=>!up.has(u.id)&&u.cost<=S.cash).length;
+  set($('nUp'),nU?String(nU):'');
+  const nM=B.filter((b,i)=>!S.mgr[i]&&b.mc<=S.cash).length;
+  set($('nMgr'),nM?String(nM):'');
+  const cl=claim();
+  set($('nPat'),cl>=Math.max(10,(S.patents)*.5)?'+'+num(cl):'');
+  if(view==='up'){
+    const key='u'+ups.map(u=>u.id+(u.cost<=S.cash)).join()+S.notation;
+    if(key!==lk.up){lk.up=key;$('upList').innerHTML=ups.map(u=>`<div class="item"><div class="mini">${svg(u.b>=0?B[u.b].ic:u.b===-1?'host':'shield')}</div><div><h3>${u.name}</h3><p>${u.d}</p></div><button class="btn" data-up="${u.id}" ${u.cost>S.cash?'disabled':''}>${money(u.cost)}</button></div>`).join('')||'<p class="lead">Every upgrade bought. Impressive.</p>'}
+  }
+  if(view==='mgr'){
+    const key='m'+B.map((b,i)=>S.mgr[i]+'.'+(b.mc<=S.cash)).join()+S.notation;
+    if(key!==lk.mgr){lk.mgr=key;$('mgrList').innerHTML=B.map((b,i)=>`<div class="item"><div class="mini">${svg(b.ic)}</div><div><h3>${b.mn}</h3><p>Runs ${b.n} jobs nonstop</p></div>${S.mgr[i]?'<span class="done">Hired</span>':`<button class="btn" data-mgr="${i}" ${b.mc>S.cash?'disabled':''}>${money(b.mc)}</button>`}</div>`).join('')}
+  }
+  if(view==='pat'){
+    set($('pClaim'),'+'+num(cl));set($('pHave'),num(S.patents-S.spent));
+    set($('pBonus'),'+'+num((pb()-1)*100)+'%');set($('pPer'),+(PCT*100).toFixed(0)+'%');
+    const cur=patentsFor(S.cyc),c100=100*pmul(),need=1e12*((cur+1)/c100)**2,prev=1e12*(cur/c100)**2;
+    $('pNext').style.width=Math.min(100,(S.cyc-prev)/(need-prev)*100)+'%';
+    set($('pNextTxt'),'Next patent at '+money(need)+' earned this era ('+money(S.cyc)+' so far).');
+    $('sell').disabled=cl<1;
+    const avail=S.patents-S.spent;
+    const pus=PU.filter(p=>!pu.has(p.id)).slice(0,12);
+    const key='p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation;
+    if(key!==lk.pu){lk.pu=key;$('puList').innerHTML=pus.map(p=>`<div class="item"><div class="mini">${svg(p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum')}</div><div><h3>${p.name}</h3><p>${p.d}</p></div><button class="btn" data-pu="${p.id}" ${p.cost>avail?'disabled':''}>${num(p.cost)} patents</button></div>`).join('')}
+  }
+  if(view==='ms'){
+    const mn=Math.min(...S.owned),na=ALLMS.find(t=>t>mn);
+    const rows=B.map((b,i)=>{const o=S.owned[i],nx=MS.find(t=>t>o),pv=[...MS].reverse().find(t=>t<=o)||0;
+      return `<div class="item"><div class="mini">${svg(b.ic)}</div><div><h3>${b.n}: ${nx?intf(o)+' / '+intf(nx):'complete'}</h3><p>${nx?'Next: '+msReward(nx):'Every milestone reached'} · speed ×${num(SP[i])}, profit ×${num(MU[i])}</p><div class="prog"><i style="width:${nx?Math.min(100,(o-pv)/(nx-pv)*100):100}%"></i></div></div><span></span></div>`});
+    rows.unshift(`<div class="item"><div class="mini">${svg('dc')}</div><div><h3>Every business: ${na?intf(mn)+' / '+intf(na):'complete'}</h3><p>${na?'Own '+intf(na)+' of each for all profit ×2':'All shared milestones reached'}</p><div class="prog"><i style="width:${na?Math.min(100,mn/na*100):100}%"></i></div></div><span></span></div>`);
+    const key=rows.join('');if(key!==lk.ms){lk.ms=key;$('msList').innerHTML=key}
+  }
+  if(view==='st'){
+    const st=[['Cash',money(S.cash)],['Earned this run',money(S.life)],['Earned all time',money(S.total)],['Income per second',money(ips())+'/s'],['This run',dur((Date.now()-S.start)/1e3)],['Playing since',new Date(S.first).toLocaleDateString()],['Companies sold',intf(S.runs)],['Patents earned',num(S.patents)],['Patents spent',num(S.spent)],['Jobs clicked',intf(S.clicks)],['Bugs patched',intf(S.bugs)],['Upgrades owned',S.up.length+' / '+UP.length],['Shares held',num(S.shares)],['Times gone public',intf(S.ipos)],['Market events caught',intf(S.events)],['Achievements',S.ach.length+' / '+A.length],['Units owned',intf(S.owned.reduce((a,b)=>a+b,0))]];
+    $('stats').innerHTML=st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  }
+}
+const lk={};
+let view='biz',dirty=true;
+function show(v){
+  view=v;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===v);
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
+  for(const k in lk)delete lk[k];
+  if(v==='st'){$('notation').value=S.notation;$('sound').checked=S.sound;$('vol').value=S.vol}
+  lists();
+}
+
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
+let mOk=null;
+function modal(title,body,ok,fn,cancel=true){$('mT').textContent=title;$('mB').textContent=body;$('mOk').textContent=ok;$('mNo').hidden=!cancel;mOk=fn;$('modal').hidden=false;$('mOk').focus()}
+$('mOk').onclick=()=>{$('modal').hidden=true;const f=mOk;mOk=null;f&&f()};
+$('mNo').onclick=()=>{$('modal').hidden=true;mOk=null};
+
+// events
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.run!==undefined)runJob(+d.run);
+  else if(d.buy!==undefined)buy(+d.buy);
+  else if(d.mode){S.mode=d.mode;renderMode()}
+  else if(d.v)show(d.v);
+  else if(d.up){const u=UP.find(x=>x.id===d.up);if(u&&u.cost<=S.cash&&!S.up.includes(u.id)){S.cash-=u.cost;S.up.push(u.id);recalc();toast(u.name+': '+u.d);snd('up')}lists()}
+  else if(d.mgr!==undefined){const i=+d.mgr;if(!S.mgr[i]&&B[i].mc<=S.cash){S.cash-=B[i].mc;S.mgr[i]=true;toast(B[i].mn+' now runs '+B[i].n);snd('up')}lists()}
+  else if(d.pu){const p=PU.find(x=>x.id===d.pu);if(p&&p.cost<=S.patents-S.spent&&!S.pu.includes(p.id)){S.spent+=p.cost;S.pu.push(p.id);recalc();toast(p.name+': '+p.d);snd('up')}lists()}
+});
+document.addEventListener('pointerdown',()=>{if(!AC&&S.sound)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}},true);
+$('buyAllUp').onclick=()=>{buyAllUp(false);lists()};
+$('sell').onclick=()=>{const c=claim();if(c<1)return;modal('Sell the company?','You gain '+num(c)+' patents and restart with one help desk. Cash, businesses, sysadmins and upgrades reset; patents and patent upgrades stay.','Sell and restart',()=>{
+  newRun(Object.assign(keepAlways(),{patents:S.patents+c,spent:S.spent,pu:S.pu,cyc:S.cyc,runs:S.runs+1}));
+  snd('sell');toast('Company sold. '+num(c)+' patents filed.')})};
+$('ipo').onclick=()=>{const g=sharesFor(S.patents);if(g<1)return;modal('Take the company public?','You gain '+num(g)+' shares. Everything resets, including patents and patent upgrades. Shares, achievements and stats stay.','Ring the bell',()=>{
+  newRun(Object.assign(keepAlways(),{shares:S.shares+g,ipos:S.ipos+1}));
+  snd('ipo');toast('IPO complete: '+num(g)+' shares issued.')})};
+$('notation').onchange=e=>{S.notation=e.target.value;for(const k in lk)delete lk[k]};
+$('sound').onchange=e=>{S.sound=e.target.checked;if(S.sound&&!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}snd('buy')};
+$('vol').oninput=e=>{S.vol=+e.target.value};
+$('vol').onchange=()=>snd('buy');
+$('exp').onclick=async()=>{save();const s=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('saveBox').value=s;try{await navigator.clipboard.writeText(s);toast('Save copied')}catch{$('saveBox').select();toast('Save shown below: copy it from the box')}};
+$('imp').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('saveBox').value.trim()))));if(!Array.isArray(d.owned))throw 0;modal('Load this save?','Your current progress will be replaced.','Load',()=>{adopt(d);save();show('biz');toast('Save loaded')})}catch{toast('That save could not be read')}};
+$('wipe').onclick=()=>modal('Erase all progress?','Everything, including patents, shares and achievements, is deleted. This cannot be undone.','Erase',()=>{S=DEF();achSet=new Set();recalc();save();show('biz')});
+
+// bug bounty
+let bugUntil=0;
+$('bug').onclick=()=>{$('bug').hidden=true;bugUntil=0;S.bugs++;snd('up');
+  if(Math.random()<.5||ips()===0){S.boostM=7;S.boostUntil=Date.now()+45e3;toast('Patched! Profit ×7 for 45 seconds')}
+  else{const g=Math.max(ips()*120,S.cash*.1);earn(g);toast('Patched! Bounty paid: '+money(g))}};
+function bugs(){
+  const n=Date.now();
+  if(bugUntil&&n>bugUntil){$('bug').hidden=true;bugUntil=0}
+  if(!bugUntil&&n>S.nextBug&&S.life>50){bugUntil=n+15e3;$('bug').hidden=false;snd('bug');S.nextBug=n+(120+Math.random()*240)*1e3/(perk(20)?2:1)}
+  // market events: one at a time, every 5 to 10 minutes
+  if(S.ev.until&&n>S.ev.until){S.ev={b:-1,m:1,until:0,k:0};recalc()}
+  if(!evOn()&&n>S.nextEv&&S.life>1e4){
+    const pool=EV.map((e,k)=>k).filter(k=>EV[k][0]===-1||S.owned[EV[k][0]]>0);
+    const k=pool[Math.floor(Math.random()*pool.length)],e=EV[k];
+    S.ev={b:e[0],m:e[1],until:n+150e3*(perk(80)?2:1),k};S.events++;
+    S.nextEv=S.ev.until+(300+Math.random()*300)*1e3;
+    toast('Market event: '+e[2]);snd('ev');
+  }
+}
+
+// save/load
+function merge(d){const s=DEF();for(const k in s){if(d[k]===undefined||d[k]===null)continue;if(Array.isArray(s[k])){if(Array.isArray(d[k]))s[k]=k==='up'||k==='pu'||k==='ach'?d[k].filter(x=>typeof x==='string'):s[k].map((v,i)=>typeof d[k][i]===typeof v?d[k][i]:v)}else if(typeof d[k]===typeof s[k])s[k]=d[k]}return s}
+function adopt(d){
+  S=merge(d);
+  if(d.cyc===undefined)S.cyc=S.total; // saves from before IPOs existed
+  if(!S.ev||typeof S.ev.until!=='number')S.ev={b:-1,m:1,until:0,k:0};
+  achSet=new Set(S.ach);recalc();
+}
+function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch{return null}}
+
+let lastT=performance.now();
+function loop(t){const dt=Math.min(1,(t-lastT)/1e3);lastT=t;step(dt);frame();requestAnimationFrame(loop)}
+
+function start(hot){
+  const d=hot&&Array.isArray(hot.owned)?hot:load();
+  if(d){adopt(d);
+    const away=(Date.now()-S.last)/1e3;
+    if(away>30){const c0=S.cash,bu=S.boostUntil;S.boostUntil=0;
+      const chunk=Math.max(1,away/2000);for(let s=0;s<away;s+=chunk)step(Math.min(chunk,away-s));
+      S.boostUntil=bu;const g=S.cash-c0;
+      if(g>0)modal('Welcome back','You were away for '+dur(away)+'. Your sysadmins earned '+money(g)+'.','Nice',null,false);
+    }
+  }else recalc();
+  renderMode();show('biz');
+  window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();return S});
+  setInterval(()=>{lists();bugs()},300);
+  setInterval(save,8000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const away=(Date.now()-S.last)/1e3;if(away>2){step(Math.min(away,86400*30));}}});
+  addEventListener('pagehide',save);
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

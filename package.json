@@ -1,0 +1,58 @@
+{
+  "name": "stack-tycoon",
+  "productName": "Stack Tycoon",
+  "version": "1.0.0",
+  "description": "An IT-themed idle tycoon game. No microtransactions.",
+  "main": "desktop/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.stacktycoon.game",
+    "productName": "Stack Tycoon",
+    "files": [
+      "index.html",
+      "desktop/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop"
+    },
+    "icon": "desktop/icon.png",
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.simulation-games"
+    },
+    "artifactName": "Stack-Tycoon-${version}-${arch}.${ext}"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "desktopName": "stack-tycoon.desktop"
+}
