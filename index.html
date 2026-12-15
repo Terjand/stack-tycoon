@@ -60,6 +60,16 @@ nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-i
 .tabs i:empty{display:none}
 main{padding-block:20px 48px}
 .bar-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.autos{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 20px}
+.autos[hidden],.tg[hidden]{display:none}
+.tg{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);cursor:pointer;user-select:none;min-height:32px}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg i{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.tg i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.tg input:checked+i{background:var(--red)}
+.tg input:checked+i::after{transform:translateX(14px)}
+.tg input:checked~*{color:var(--ink)}
+.tg input:focus-visible+i{outline:2px solid var(--red);outline-offset:2px}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
 .seg button{padding:8px 12px;min-height:40px;border-radius:7px;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -187,6 +197,11 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="bar-top">
       <div class="seg" id="mode"></div>
       <span class="hint">Click an icon to run a job, or automate it with a sysadmin.</span>
+      <div class="autos" id="autosBiz" hidden>
+        <label class="tg" data-need="a1"><input type="checkbox" data-auto="autoMgr"><i></i>Auto-hire sysadmins</label>
+        <label class="tg" data-need="a2"><input type="checkbox" data-auto="autoBuy"><i></i>Auto-buy businesses</label>
+        <label class="tg" data-need="a3"><input type="checkbox" data-auto="autoUp"><i></i>Auto-buy upgrades</label>
+      </div>
     </div>
     <div class="grid" id="grid"></div>
   </section>
@@ -194,7 +209,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   <section id="v-up" hidden>
     <h2>Upgrades</h2>
     <p class="lead">One-time purchases that multiply profits. They reset when you sell the company.</p>
-    <div class="rowbtns"><button class="btn dark" id="buyAllUp">Buy all affordable</button></div>
+    <div class="rowbtns"><button class="btn dark" id="buyAllUp">Buy all affordable</button><label class="tg" data-need="a3" hidden><input type="checkbox" data-auto="autoUp"><i></i>Auto-buy upgrades</label></div>
     <div class="list" id="upList"></div>
   </section>
 
@@ -442,6 +457,9 @@ function frame(){
   $('mkt').hidden=curPhase<0;
   if(curPhase>=0){const m=MARKET[curPhase],names=[m.lead,...m.rel.map(x=>x[0])].filter(i=>S.owned[i]).map(i=>B[i].n);set($('mktN'),m.n);set($('mktD'),m.d+(names.length?' In demand: '+names.join(', ')+'.':''))}
   if(eo){const x=EV[S.ev.k];set($('evN'),x.n);set($('evD'),x.d);set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
+  const hasA=k=>k==='a3'?rd('a3')||perk(35):rd(k);
+  for(const l of document.querySelectorAll('.tg[data-need]')){l.hidden=!hasA(l.dataset.need);const c=l.firstElementChild;if(c.checked!==S[c.dataset.auto])c.checked=S[c.dataset.auto]}
+  $('autosBiz').hidden=!['a1','a2','a3'].some(hasA);
   if(view!=='biz')return;
   for(let i=0;i<N;i++){
     const e=E[i],o=S.owned[i],t=cyc(i),on=o>0;
