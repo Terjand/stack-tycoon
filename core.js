@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.6'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.7'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {} };
@@ -384,7 +384,9 @@ function updMarket() {
   }
 }
 const inDemand = i => curPhase < 0 ? 0 : MARKET[curPhase].lead === i ? 2 : MARKET[curPhase].rel.some(x => x[0] === i) ? 1 : 0;
-const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i]);
+// Overclock: the tap button in the menu (index.html) adds up to +10% profit while it is being clicked
+let TAP = 0;
+const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i] * (1 + TAP));
 function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[i]) s += pay(i) / cyc(i); return Math.min(s, 1e305); }
 const timeMul = () => 1 + .5 * sl('time');
 

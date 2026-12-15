@@ -1,7 +1,7 @@
 {
   "name": "stack-tycoon",
   "productName": "Stack Tycoon",
-  "version": "1.5.6",
+  "version": "1.5.7",
   "description": "An IT-themed idle tycoon game. No microtransactions.",
   "main": "desktop/main.js",
   "private": true,

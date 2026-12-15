@@ -61,7 +61,17 @@ header{background:var(--top);color:#f2f4f6}
 .lightBtn:hover{color:#fff;border-color:#59626b}
 .lightBtn svg{width:15px;height:15px;fill:currentColor}
 .tabs{display:flex;flex-direction:column;gap:2px;padding:4px 8px 20px}
-.tabs button{display:flex;align-items:center;color:#a9b2ba;padding:9px 12px;min-height:42px;white-space:nowrap;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-weight:500;text-align:left}
+.tabs button{display:flex;align-items:center;color:#a9b2ba;padding:7px 12px;min-height:38px;white-space:nowrap;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-weight:500;text-align:left}
+.oc{margin-top:auto;position:sticky;bottom:0;background:var(--top);padding:12px 16px 14px;border-top:1px solid #2a3036;font-size:13px;color:#a9b2ba}
+.ocHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ocHead b{color:#fff;font-variant-numeric:tabular-nums}
+.oc .qi{width:18px;height:18px;font-size:11px;margin-left:4px}
+.ocMeter{height:5px;border-radius:9px;background:#2f363d;overflow:hidden;margin:8px 0 6px}
+.ocMeter i{display:block;height:100%;width:0;background:var(--red)}
+.ocZone{position:relative;height:110px}
+.ocBtn{position:absolute;left:calc(50% - 48px);top:38px;width:96px;height:34px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:13px;user-select:none;touch-action:manipulation;transition:transform .06s}
+.ocBtn:hover{background:#c81d13}
+.ocBtn:active{transform:scale(.94)}
 .tabs button:hover:not(.locked){background:#20252a;color:#fff}
 .tabs button[hidden]{display:none}
 .ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
@@ -210,6 +220,9 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   .app{grid-template-columns:minmax(0,1fr)}
   .side{position:sticky;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #2a3036}
   .side .ver{flex-basis:auto;margin:0 0 0 8px}
+  .oc{margin:0;position:static;padding:8px 14px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:0 14px;align-items:center}
+  .ocHead,.ocMeter{grid-column:1}.ocMeter{margin:6px 0 0}
+  .ocZone{grid-column:2;grid-row:1/3;height:76px}
   #bug{left:16px}
   .side .brand{flex-wrap:nowrap}
   .sideTop{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px 4px}
@@ -233,6 +246,11 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <button class="lightBtn" id="lightBtn" aria-label="Turn on light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Light mode</span></button>
   </div>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Pages"></nav>
+  <div class="oc" id="oc">
+    <div class="ocHead"><span>Overclock <span class="qi" tabindex="0" data-tip="Every click adds +0.01% to all profit, up to +10%. Stop clicking and it drains away within seconds. The button moves every 5th click.">?</span></span><b id="ocPct">+0.00%</b></div>
+    <div class="ocMeter"><i id="ocBar"></i></div>
+    <div class="ocZone" id="ocZone"><button class="ocBtn" id="ocBtn" aria-label="Overclock: click for more profit">Overclock</button></div>
+  </div>
 </aside>
 <div class="content">
 <header>
@@ -825,9 +843,25 @@ function catchUp(from,to){
   return S.total-c0;
 }
 
+// ---------- overclock button ----------
+// +0.01% profit per click up to +10%; one second after the last click it drains fast.
+// It hops to a random spot every 5th click, and counts at most 15 clicks a second.
+let ocLast=0,ocN=0,ocTs=[];
+function ocHop(){const z=$('ocZone'),b=$('ocBtn'),W=z.clientWidth-b.offsetWidth,H=z.clientHeight-b.offsetHeight;
+  // always far enough that the old spot is no longer on the button
+  const x0=b.offsetLeft,y0=b.offsetTop,bw=b.offsetWidth/2+6,bh=b.offsetHeight/2+6;let x,y,k=0;
+  do{x=Math.random()*W;y=Math.random()*H}while(Math.abs(x-x0)<bw&&Math.abs(y-y0)<bh&&++k<50);
+  b.style.left=x+'px';b.style.top=y+'px'}
+$('ocBtn').addEventListener('click',e=>{if(!e.isTrusted)return;const t=performance.now();
+  ocTs=ocTs.filter(x=>t-x<1000);if(ocTs.length>=15)return;ocTs.push(t);
+  TAP=Math.min(.1,TAP+1e-4);ocLast=t;if(++ocN%5===0)ocHop()});
+function ocTick(t,dt){
+  if(TAP>0&&t-ocLast>1000){TAP*=Math.exp(-dt/1.2);if(TAP<2e-5)TAP=0}
+  set($('ocPct'),'+'+(TAP*100).toFixed(2)+'%');$('ocBar').style.width=TAP/.1*100+'%'}
+
 let lastT=performance.now();
 // time the page was not drawn (hidden, asleep) is left for verify() to pay out
-function loop(t){const gap=(t-lastT)/1e3,dt=Math.min(1,Math.max(0,gap));lastT=t;W+=dt*1e3;step(dt);frame();if(gap>2)verify(false);requestAnimationFrame(loop)}
+function loop(t){const gap=(t-lastT)/1e3,dt=Math.min(1,Math.max(0,gap));lastT=t;ocTick(t,dt);W+=dt*1e3;step(dt);frame();if(gap>2)verify(false);requestAnimationFrame(loop)}
 
 function start(hot){
   const d=hot&&Array.isArray(hot.owned)?hot:load();
