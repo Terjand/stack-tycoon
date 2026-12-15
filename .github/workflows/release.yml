@@ -85,12 +85,5 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           [ -n "$DISCORD_WEBHOOK" ] || { echo "No DISCORD_WEBHOOK secret, skipping"; exit 0; }
-          notes="release-notes/${GITHUB_REF_NAME}.md"
-          [ -f "$notes" ] && body=$(head -c 3800 "$notes") || body="A new version is out."
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
-          jq -n --arg t "Stack Tycoon ${GITHUB_REF_NAME#v}" --arg u "$url" --arg d "$body" '{
-            username: "Stack Tycoon",
-            embeds: [{ title: $t, url: $u, description: $d, color: 15213850,
-              footer: { text: "Installed copies update themselves. New players: download from the release page." } }]
-          }' > payload.json
+          jq -n '{username: "Stack Tycoon", content: "A new release of Stack Tycoon is available. Relaunch to update the game."}' > payload.json
           curl -fsS -H "Content-Type: application/json" -d @payload.json "$DISCORD_WEBHOOK"
