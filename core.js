@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.0'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.1'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {} };
@@ -554,8 +554,8 @@ function autoBuy() {
 }
 
 // ---------- contracts ----------
-// An offer only holds a difficulty. The target is set from your income when you
-// accept it (and again after a sale or IPO), so it always fits the company you have.
+// Targets come from your income: an offer's target is refreshed every 15 seconds
+// until you accept it, and a contract in progress gets a new one after a sale or IPO.
 const C_HARD = { units: [.3, .9], earn: [.6, 1.25] }; // share of income × time
 const C_PAY = .2; // reward scale, keeps total reputation where it was before 1.5.0
 function genOffer() {
@@ -564,8 +564,12 @@ function genOffer() {
   const dur = Math.round(8 + RAND() * 22) * 60, d = RAND();
   const tier = (1 + i * .3) * (1 + lg(S.patents + S.shares * 1e3) / 2);
   const k = RAND() < .5 ? 'units' : 'earn', [lo, hi] = C_HARD[k];
-  return { k, i: k === 'units' ? i : -1, dur, hard: lo + d * (hi - lo), reward: Math.max(1, Math.round(C_PAY * tier * (k === 'units' ? 2.4 + 3 * d : 1.4 + 2 * d))) };
+  const o = { k, i: k === 'units' ? i : -1, dur, hard: lo + d * (hi - lo), reward: Math.max(1, Math.round(C_PAY * tier * (k === 'units' ? 2.4 + 3 * d : 1.4 + 2 * d))) };
+  return Object.assign(o, cTarget(o, dur));
 }
+let offT = 0; // when the offers' targets were last refreshed
+// right after a sale or IPO income says little about the new company: offers wait a minute
+const cSettling = () => S.runs + S.ipos + S.sing > 0 && NOW() - S.start < 60e3;
 // units of business i that `money` buys right now
 function unitsFor(i, money) {
   const r = B[i].g, c1 = cost(i, 1);
@@ -575,20 +579,21 @@ function unitsFor(i, money) {
 function cTarget(c, secs) {
   const budget = ips() * secs * c.hard;
   if (c.k === 'units') return { base: S.owned[c.i], target: S.owned[c.i] + Math.max(1, unitsFor(c.i, budget)) };
-  return { target: Math.max(1e4, budget) };
+  return { target: +Math.max(1e4, budget).toPrecision(2) };
 }
 const cProg = c => c.re ? c.p : c.k === 'units' ? (S.owned[c.i] - c.base) / Math.max(1, c.target - c.base) : c.got / c.target;
 function accept(idx) {
-  if (S.active.length >= cSlots() || !S.offers[idx]) return false;
-  const o = S.offers.splice(idx, 1)[0];
-  S.active.push({ ...o, ...cTarget(o, o.dur), until: NOW() + o.dur * 1000, got: 0 });
+  if (S.active.length >= cSlots() || !S.offers[idx] || cSettling()) return false;
+  const o = S.offers.splice(idx, 1)[0], t = o.k === 'units' && o.target <= S.owned[o.i] ? cTarget(o, o.dur) : { target: o.target };
+  S.active.push({ ...o, ...t, base: S.owned[o.i], until: NOW() + o.dur * 1000, got: 0 });
   return true;
 }
 // after a sale or IPO the old targets no longer fit: wait a minute, then set new ones for the time left
-function cRescale() { for (const c of S.active) if (!c.re) { c.p = Math.max(0, Math.min(.95, cProg(c))); c.re = 1; } }
+function cRescale() { offT = 0; for (const c of S.active) if (!c.re) { c.p = Math.max(0, Math.min(.95, cProg(c))); c.re = 1; } }
 function contracts() {
   if (!OPEN.con()) return;
   S.offers = S.offers.filter(o => o.hard); // offers from before 1.5.0
+  if (NOW() - offT > 15e3 || NOW() < offT || (offT < S.start + 60e3 && !cSettling())) { offT = NOW(); for (const o of S.offers) Object.assign(o, cTarget(o, o.dur)); }
   for (const c of S.active) if (!c.hard) { c.hard = C_HARD[c.k][0]; c.base = 0; c.p = Math.max(0, Math.min(.95, cProg(c))); c.re = 1; }
   while (S.offers.length < 3 && NOW() >= S.nextOffer) { S.offers.push(genOffer()); S.nextOffer = S.offers.length < 3 ? NOW() + 90e3 : NOW(); if (S.offers.length === 3) break; }
   for (let j = S.active.length - 1; j >= 0; j--) {

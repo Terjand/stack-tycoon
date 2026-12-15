@@ -547,9 +547,8 @@ function lists(){
     set($('repHave'),num(S.rep));set($('repEff'),'×'+num(repProfit()));set($('cSlots'),S.active.length+' / '+cSlots());
     const desc=c=>c.re?'Your company changed: a new target is set one minute into the new run, for the time left':c.k==='units'?'Reach '+intf(c.target)+' '+B[c.i].n+' units (you have '+intf(S.owned[c.i])+')':'Earn '+money(c.target)+' after accepting';
     $('actList').innerHTML=S.active.map(c=>{const p=Math.max(0,cProg(c));return item(c.k==='units'?B[c.i].ic:'deal',(c.k==='units'?B[c.i].n+' expansion':'Revenue target')+': +'+num(Math.round(c.reward*repGain()))+' reputation',desc(c)+'<span class="prog" style="display:block"><i style="width:'+Math.min(100,p*100)+'%"></i></span>','<span class="done">'+dur(Math.max(0,(c.until-NOW())/1e3))+' left</span>')}).join('')||'<p class="hint">No contract in progress. Accept an offer below.</p>';
-    const mins=x=>{const m=Math.max(1,Math.round(x/60));return m+' minute'+(m>1?'s':'')};
-    set($('offerTxt'),(S.offers.length<3?'A new offer arrives every 90 seconds, up to three.':'Three offers waiting. Accepting one makes room for the next.')+' Targets are set from your income when you accept.');
-    paint('offList','o'+S.offers.map(o=>o.hard+'.'+o.reward).join()+(S.active.length<cSlots())+S.notation,()=>S.offers.map((o,j)=>item(o.k==='units'?B[o.i].ic:'deal',(o.k==='units'?B[o.i].n+' expansion':'Revenue target')+': +'+num(Math.round(o.reward*repGain()))+' reputation',(o.k==='units'?'Buy '+B[o.i].n+' units worth about ':'Earn about ')+mins(o.hard*o.dur)+' of your income, within '+mins(o.dur),btn(`data-acc="${j}"`,'Accept',S.active.length>=cSlots()))).join(''));
+    set($('offerTxt'),(S.offers.length<3?'A new offer arrives every 90 seconds, up to three.':'Three offers waiting. Accepting one makes room for the next.')+' Targets follow your income until you accept.');
+    paint('offList','o'+S.offers.map(o=>o.target+'.'+o.reward).join()+(cSettling()?Math.ceil((NOW()-S.start)/1e3):'')+(S.active.length<cSlots())+S.notation,()=>S.offers.map((o,j)=>item(o.k==='units'?B[o.i].ic:'deal',(o.k==='units'?B[o.i].n+' expansion':'Revenue target')+': +'+num(Math.round(o.reward*repGain()))+' reputation',(cSettling()?'New target in '+dur(Math.max(0,60-(NOW()-S.start)/1e3)):(o.k==='units'?'Reach '+intf(o.target)+' '+B[o.i].n+' units (you have '+intf(S.owned[o.i])+')':'Earn '+money(o.target))+' within '+Math.round(o.dur/60)+' minutes'),btn(`data-acc="${j}"`,'Accept',S.active.length>=cSlots()||cSettling()))).join(''));
   }
   if(view==='ipo'){
     set($('iGain'),'+'+num(sg));set($('iHave'),num(S.shares));set($('iBonus'),'×'+num(1+S.shares));
@@ -630,8 +629,10 @@ $('sound').onchange=e=>{S.sound=e.target.checked;makeAC();sound('buy')};
 $('vol').oninput=e=>{S.vol=+e.target.value};
 $('vol').onchange=()=>sound('buy');
 $('exp').onclick=async()=>{save();const s=seal(S);$('saveBox').value=s;try{await navigator.clipboard.writeText(s);toast('Save copied')}catch{$('saveBox').select();toast('Save shown in the box: copy it from there')}};
-$('imp').onclick=()=>{const d=unseal($('saveBox').value);if(!d){toast('That save could not be read, or was changed outside the game');return}
-  modal('Load this save?','Your current progress will be replaced.','Load',()=>{adopt(d);shiftTimes(W-(+S.last||W));save();show('biz');toast('Save loaded')})};
+// saves exported before 1.5.0 were plain text, and still load
+const oldSave=t=>{try{const d=JSON.parse(decodeURIComponent(escape(atob(t.trim()))));return Array.isArray(d.owned)?d:null}catch{return null}};
+$('imp').onclick=()=>{const v=$('saveBox').value,d=unseal(v)||oldSave(v);if(!d){toast('That save could not be read, or was changed outside the game');return}
+  modal('Load this save?','Your current progress will be replaced.','Load',()=>{if(d.clk===undefined)d.clk=1;adopt(d);shiftTimes(W-(+S.last||W));save();show('biz');toast('Save loaded')})};
 $('wipe').onclick=()=>modal('Erase all progress?','Everything is deleted, including singularity points, AI models and achievements. This cannot be undone.','Erase',()=>{S=DEF();sync();save();show('biz')});
 
 // ---------- bug reports ----------
