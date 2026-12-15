@@ -208,7 +208,7 @@ const DEF = () => ({
   up: [], pu: [], patents: 0, spent: 0, life: 0, total: 0, best: 0, runs: 0, clicks: 0, bugs: 0,
   start: NOW(), first: NOW(), last: NOW(), mode: '1', notation: 'short', boostUntil: 0, boostM: 1, nextBug: NOW() + 150e3,
   cyc: 0, shares: 0, ipos: 0, ach: [], events: 0, ev: { b: -1, m: 1, until: 0, k: 0 }, nextEv: NOW() + 300e3, sound: true, vol: .5,
-  rp: 0, rd: [], autoBuy: true, autoUp: true, autoMgr: true, autoSell: false, autoSellX: 1,
+  rp: 0, rd: [], autoBuy: true, autoUp: false, autoMgr: false, autoSell: false, autoSellX: 1,
   rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
   ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
