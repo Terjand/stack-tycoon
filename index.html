@@ -228,7 +228,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <div class="hot"><b id="pClaim">0</b><span>Patents you'd gain by selling now</span></div>
       <div><b id="pHave">0</b><span>Patents held</span></div>
       <div><b id="pBonus">+0%</b><span>Profit bonus from patents</span></div>
-      <div><b id="pPer">+0%</b><span>Income from one more patent</span></div>
+      <div><b id="pPer">+0</b><span>Suggested sale: patents to gain</span></div>
     </div>
     <p class="hint" id="pPerTxt"></p>
     <div class="prog" style="height:10px"><i id="pNext" style="width:0"></i></div>
@@ -521,9 +521,10 @@ function lists(){
   }
   if(view==='pat'){
     set($('pClaim'),'+'+num(cl));set($('pHave'),num(held()));set($('pBonus'),pctTxt(pb()));
-    const h=held(),per=(patentBonus(h+1)/patentBonus(h)-1)*100;
-    set($('pPer'),'+'+smallPct(per));
-    set($('pPerTxt'),h<1?'Your first patent adds '+smallPct(per)+' to all profit. After that, each patent adds a little less than the one before, because the bonus grows with the square root of the patents you hold.':'One more patent raises all profit by '+smallPct(per)+' (on average each patent you hold is worth '+smallPct((pb()-1)/h*100)+' of profit). Each new patent adds a little less than the last, because the bonus grows with the square root of the patents you hold: four times the patents doubles the bonus.');
+    // suggested sale: the patents that double the patent bonus (what the balance simulator plays to)
+    const h=held(),goal=Math.max(1,Math.ceil(((2*patentBonus(h)-1)/PCT)**(1/T.pBonus)-h));
+    set($('pPer'),'+'+num(goal));
+    set($('pPerTxt'),(cl>=goal?'Ready: selling now at least doubles your patent bonus, from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h+cl))+'.':'Selling at +'+num(goal)+' patents doubles your patent bonus, from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h+goal))+'. You have +'+num(cl)+' so far.')+' If a run has slowed down for hours, selling earlier is fine too.');
     const cur=patentsFor(S.cyc),need=e=>T.pBase*(e/(T.pK*pMul()))**(1/T.pExp),nx=need(cur+1),pv=need(cur);
     $('pNext').style.width=Math.max(0,Math.min(100,(Math.log(S.cyc+1)-Math.log(pv+1))/(Math.log(nx)-Math.log(pv+1))*100))+'%';
     set($('pNextTxt'),'Next patent at '+money(nx)+' earned this era ('+money(S.cyc)+' so far).');
