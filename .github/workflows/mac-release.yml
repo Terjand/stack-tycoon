@@ -1,0 +1,39 @@
+# Adds the Mac apps to a release that went out without them (when GitHub had no
+# Mac machine free). Run it from the Actions tab, or:
+#   gh workflow run mac-release.yml -f tag=v1.5.2
+name: Add Mac build to a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, like v1.5.2
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$TAG" dist/*.dmg dist/*.zip dist/*.zip.blockmap dist/latest-mac.yml --clobber
+          gh release view "$TAG" --json body -q .body | sed '/_The Mac version of this release follows shortly._/d' > notes.md
+          gh release edit "$TAG" --notes-file notes.md
