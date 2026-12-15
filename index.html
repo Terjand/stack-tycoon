@@ -249,7 +249,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   <div class="oc" id="oc">
     <div class="ocHead"><span>Overclock <span class="qi" tabindex="0" data-tip="Every click adds +0.01% to all profit, up to +10%. Stop clicking and it drains away within seconds. The button moves every 5th click.">?</span></span><b id="ocPct">+0.00%</b></div>
     <div class="ocMeter"><i id="ocBar"></i></div>
-    <div class="ocZone" id="ocZone"><button class="ocBtn" id="ocBtn" aria-label="Overclock: click for more profit">Overclock</button></div>
+    <div class="ocZone" id="ocZone"><button class="ocBtn" id="ocBtn" tabindex="-1" aria-label="Overclock: click for more profit">Overclock</button></div>
   </div>
 </aside>
 <div class="content">
@@ -852,7 +852,10 @@ function ocHop(){const z=$('ocZone'),b=$('ocBtn'),W=z.clientWidth-b.offsetWidth,
   const x0=b.offsetLeft,y0=b.offsetTop,bw=b.offsetWidth/2+6,bh=b.offsetHeight/2+6;let x,y,k=0;
   do{x=Math.random()*W;y=Math.random()*H}while(Math.abs(x-x0)<bw&&Math.abs(y-y0)<bh&&++k<50);
   b.style.left=x+'px';b.style.top=y+'px'}
-$('ocBtn').addEventListener('click',e=>{if(!e.isTrusted)return;const t=performance.now();
+// only real mouse, touch or pen presses count: Enter or Space on a focused button does nothing
+$('ocBtn').addEventListener('mousedown',e=>e.preventDefault()); // clicking never focuses it
+$('ocBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.preventDefault()});
+$('ocBtn').addEventListener('click',e=>{if(!e.isTrusted||e.detail===0||!['mouse','touch','pen'].includes(e.pointerType))return;const t=performance.now();
   ocTs=ocTs.filter(x=>t-x<1000);if(ocTs.length>=15)return;ocTs.push(t);
   TAP=Math.min(.1,TAP+1e-4);ocLast=t;if(++ocN%5===0)ocHop()});
 function ocTick(t,dt){
