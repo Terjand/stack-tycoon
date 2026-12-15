@@ -159,7 +159,8 @@ select{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border
 .stats div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
 .stats b{font-variant-numeric:tabular-nums;text-align:right}
 #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;max-width:min(360px,calc(100vw - 32px))}
-.toast{background:var(--top);color:#fff;border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0004;animation:in .25s}
+.toast{background:var(--top);color:#fff;border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0004;animation:in .25s;cursor:pointer;user-select:none}
+.toast:hover{background:#1c2126}
 @keyframes in{from{transform:translateY(10px);opacity:0}}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:30;padding:16px}
 .modal[hidden]{display:none}
@@ -398,7 +399,7 @@ function sound(k){
 }
 const makeAC=()=>{if(!AC&&S.sound)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}};
 
-function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;d.title='Click to dismiss';d.onclick=()=>d.remove();$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
 let mOk=null;
 function modal(title,body,ok,fn,cancel=true){$('mT').textContent=title;$('mB').textContent=body;$('mOk').textContent=ok;$('mNo').hidden=!cancel;mOk=fn;$('modal').hidden=false;$('mOk').focus()}
 $('mOk').onclick=()=>{$('modal').hidden=true;const f=mOk;mOk=null;f&&f()};
