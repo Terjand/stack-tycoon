@@ -1,5 +1,6 @@
 // Stack Tycoon desktop wrapper (Electron).
 // Loads the same index.html as the web version, fully offline.
+const T0 = Date.now(), UP0 = process.uptime(); // for the startup log below
 const { app, BrowserWindow, Menu, session, shell, ipcMain, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
@@ -8,6 +9,20 @@ const fs = require('fs');
 const ROOT = path.join(__dirname, '..');
 const FONT_CSS = fs.readFileSync(path.join(__dirname, 'fonts.css'), 'utf8')
   .replaceAll('url(fonts/', 'url(' + new URL('fonts/', 'file://' + __dirname + '/').href);
+
+// Startup log: how long each step of a launch takes, in startup-log.txt next to the
+// save data (Windows: %APPDATA%\\Stack Tycoon). Only timings; the last 50 lines are kept.
+const marks = [];
+function mark(what) {
+  marks.push(what + ' +' + (Date.now() - T0) + 'ms');
+  if (what !== 'game shown') return;
+  try {
+    const f = path.join(app.getPath('userData'), 'startup-log.txt');
+    const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).slice(-49) : [];
+    old.push(new Date(T0).toISOString() + ' v' + app.getVersion() + ' ' + process.platform + ': process ' + Math.round(UP0 * 1000) + 'ms before main.js, ' + marks.join(', '));
+    fs.writeFileSync(f, old.join('\n') + '\n');
+  } catch {}
+}
 
 // One running copy only, so two windows never overwrite each other's save.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -37,7 +52,7 @@ function createWindow() {
   });
   if (b.max) win.maximize();
   if (b.full) win.setFullScreen(true);
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { mark('game shown'); win.show(); });
   win.webContents.on('dom-ready', () => win.webContents.insertCSS(FONT_CSS));
   win.webContents.on('did-finish-load', () => { if (pendingUpdate) win.webContents.send('update', pendingUpdate); });
   // Links to other sites open in the normal browser, never inside the game.
@@ -86,7 +101,7 @@ function showSplash() {
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'splash-preload.js') },
   });
-  splash.once('ready-to-show', () => splash && splash.show());
+  splash.once('ready-to-show', () => { mark('launcher shown'); if (splash) splash.show(); });
   splash.on('closed', () => { splash = null; if (!gameStarted) app.quit(); });
   splash.loadFile(path.join(__dirname, 'splash.html'), { query: { v: app.getVersion() } });
 }
@@ -110,7 +125,7 @@ function launch() {
     console.error('Update check failed:', e && e.message);
     if (!gameStarted) { splashState({ state: 'offline' }); setTimeout(startGame, 1200); }
   });
-  autoUpdater.on('update-not-available', () => { if (!gameStarted) setTimeout(startGame, Math.max(0, 1200 - (Date.now() - t0))); });
+  autoUpdater.on('update-not-available', () => { mark('update check done'); if (!gameStarted) setTimeout(startGame, Math.max(0, 1200 - (Date.now() - t0))); });
   let skipAt = 0, version = '';
   autoUpdater.on('update-available', info => {
     version = info.version;
@@ -158,6 +173,7 @@ ipcMain.handle('net-time', async () => {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
+  mark('electron ready');
   // Fonts ship with the app; skip the web font request so the game works offline.
   session.defaultSession.webRequest.onBeforeRequest(
     { urls: ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*'] },
