@@ -608,7 +608,10 @@ document.addEventListener('click',e=>{
   else if(d.v)show(d.v);
   else if(d.up){if(buyUp(UPI[d.up])){toast(UPI[d.up].name+': '+UPI[d.up].d);sound('up')}lists()}
   else if(d.mgr!==undefined){const i=+d.mgr;if(hire(i)){toast(B[i].mn+' now runs '+B[i].n);sound('up')}lists()}
-  else if(d.pu){const p=PUI[d.pu];if(buyPU(p)){toast(p.name+': '+p.d);sound('up')}lists()}
+  else if(d.pu){const p=PUI[d.pu],h=held(),go=()=>{if(buyPU(p)){toast(p.name+': '+p.d);sound('up')}lists()};
+    // a big share of your patents lowers the patent bonus a lot: ask first
+    if(p&&p.cost<=h&&p.cost>h*.1)modal('Spend '+Math.round(p.cost/h*100)+'% of your patents?',p.name+' costs '+num(p.cost)+' of your '+num(h)+' patents.\nYour patent bonus drops from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h-p.cost))+'.','Buy it',go);
+    else go()}
   else if(d.rd){const r=RDI[d.rd];if(buyRD(r)){toast('Research finished: '+r.n);sound('up')}lists()}
   else if(d.acc!==undefined){if(accept(+d.acc))sound('buy');for(const k in lk)delete lk[k];lists()}
   else if(d.al){setAlloc(d.al[0],d.al[1]==='+'?1:-1);sound('click');lists()}
