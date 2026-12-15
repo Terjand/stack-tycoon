@@ -235,6 +235,30 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 }
 @media(max-width:480px){.lightBtn span{display:none}.lightBtn{padding:6px}.cash{font-size:32px}.big b{font-size:24px}}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.biz{grid-template-columns:74px minmax(0,1fr)}.ico{width:74px;height:74px}.ico svg{width:50px;height:50px}.item{grid-template-columns:40px minmax(0,1fr)}.item>:last-child{grid-column:1/-1}.item .mini{width:40px;height:40px}}
+/* special effects: super debug and 1,337 units */
+.fx{position:fixed;inset:0;z-index:60;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.fx b,.fx em{grid-area:1/1;text-align:center}
+.fx em{font:700 clamp(16px,2.4vw,24px)/1 "Inter Tight",Inter,sans-serif;font-style:normal;margin-top:clamp(110px,14vw,180px);color:#fff;text-shadow:0 2px 12px #000;animation:fxIn .4s .3s both}
+.super{background:radial-gradient(circle at 50% 50%,rgba(232,37,26,.45),rgba(0,0,0,.55) 60%);animation:fxFade 3.6s forwards}
+.super b{font:900 clamp(46px,10vw,140px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#ff3b30,#ffd23f,#3ddc97,#4cc9f0,#f72585,#ff3b30);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(255,210,63,.6));animation:superPop 3.6s cubic-bezier(.2,1.6,.4,1) forwards,rainbow .6s linear infinite}
+.super i{position:absolute;left:50%;top:50%;width:12px;height:18px;border-radius:2px;opacity:0;animation:burst 2.6s var(--d) cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes superPop{0%{transform:scale(.1) rotate(-20deg);opacity:0}12%{transform:scale(1.25) rotate(4deg);opacity:1}20%{transform:scale(.95) rotate(-2deg)}28%,80%{transform:scale(1) rotate(0)}88%{transform:scale(1.08)}100%{transform:scale(3);opacity:0}}
+@keyframes rainbow{to{background-position:200% 0}}
+@keyframes burst{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r));opacity:0}}
+@keyframes fxFade{0%{opacity:0}6%,85%{opacity:1}100%{opacity:0}}
+@keyframes fxIn{from{opacity:0;transform:translateY(12px)}}
+body.shake .app{animation:shake .9s}
+@keyframes shake{0%,100%{transform:none}10%,50%,90%{transform:translate(-8px,4px) rotate(-.4deg)}30%,70%{transform:translate(8px,-4px) rotate(.4deg)}}
+.leet{background:rgba(0,10,4,.82);animation:fxFade 2.8s forwards;font-family:ui-monospace,Consolas,monospace}
+.leet span{position:absolute;top:-60%;color:#3ddc97;font-size:16px;line-height:1.1;opacity:.75;text-shadow:0 0 8px #3ddc97;animation:rain var(--s) var(--d) linear infinite}
+@keyframes rain{to{transform:translateY(170vh)}}
+.leet b{position:relative;font:900 clamp(70px,14vw,190px)/1 ui-monospace,Consolas,monospace;color:#b6ffd9;text-shadow:0 0 18px #3ddc97,0 0 40px #3ddc97;animation:glitch .35s steps(2) 5,fxIn .3s both}
+.leet b::before,.leet b::after{content:attr(data-t);position:absolute;inset:0;mix-blend-mode:screen}
+.leet b::before{color:#f72585;transform:translate(-4px,0);clip-path:inset(0 0 55% 0);animation:glitch .25s steps(2) 8}
+.leet b::after{color:#4cc9f0;transform:translate(4px,0);clip-path:inset(50% 0 0 0);animation:glitch .3s steps(2) 7 reverse}
+.leet em{color:#b6ffd9;font-family:ui-monospace,Consolas,monospace}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-5px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,-3px)}100%{transform:translate(0)}}
+@media(prefers-reduced-motion:reduce){.fx i,.leet span{display:none}body.shake .app{animation:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -477,6 +501,43 @@ function sound(k){
     for(const[f,d]of SFX[k]){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18*S.vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.8}
   }catch{}
 }
+// little tunes: [frequency, start, length] in seconds, square wave for a chiptune feel
+function tune(notes,type='square',vol=.12){
+  if(!S.sound||!S.vol)return;makeAC();if(!AC)return;
+  try{if(AC.state==='suspended')AC.resume();const t0=AC.currentTime+.02;
+    for(const[f,at,d]of notes){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const t=t0+at;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*S.vol,t+.01);g.gain.setValueAtTime(vol*S.vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03)}}catch{}}
+const NT=n=>440*2**((n-69)/12); // MIDI note to Hz
+// SUPER DEBUG!!!: a 3.5 s fanfare
+function superTune(){const n=[],add=(m,at,d)=>n.push([NT(m),at,d]);
+  [60,64,67,72,64,67,72,76,67,72,76,79].forEach((m,k)=>add(m,k*.09,.09));      // rising arpeggio
+  [[84,1.1,.18],[83,1.3,.18],[84,1.5,.18],[88,1.7,.4],[86,2.15,.14],[88,2.32,.14],[91,2.5,.9]].forEach(([m,a,d])=>add(m,a,d)); // the hook
+  [[48,1.1,.4],[55,1.5,.4],[53,1.9,.4],[55,2.3,.3],[48,2.5,.9]].forEach(([m,a,d])=>add(m,a,d)); // bass
+  tune(n);tune([[NT(72),2.5,.9],[NT(76),2.5,.9],[NT(79),2.5,.9]],'triangle',.08)}  // final chord
+function superDebug(){
+  superTune();
+  const fx=document.createElement('div');fx.className='fx super';fx.setAttribute('aria-hidden','true');
+  let bits='';const C=['#e8251a','#ffd23f','#3ddc97','#4cc9f0','#f72585','#fff'];
+  for(let k=0;k<90;k++){const a=Math.random()*Math.PI*2,r=40+Math.random()*60;
+    bits+=`<i style="--x:${(Math.cos(a)*r).toFixed(1)}vw;--y:${(Math.sin(a)*r).toFixed(1)}vh;--r:${Math.round(Math.random()*1440-720)}deg;--d:${(Math.random()*.6).toFixed(2)}s;background:${C[k%C.length]}"></i>`}
+  fx.innerHTML=bits+'<b>SUPER DEBUG!!!</b><em>+5 min 10 s</em>';
+  document.body.appendChild(fx);document.body.classList.add('shake');
+  setTimeout(()=>document.body.classList.remove('shake'),900);setTimeout(()=>fx.remove(),3600);
+}
+// 1,337 of a business: a short hacker screen
+function leetTune(){tune([[NT(64),0,.08],[NT(76),.1,.08],[NT(71),.2,.08],[NT(79),.3,.08],[NT(83),.45,.12],[NT(88),.6,.35]],'sawtooth',.06)}
+let leetAt=-1e9;
+function leet(i){
+  toast(B[i].n+' reached 1,337: profit ×1.337');
+  const t=performance.now();if(t-leetAt<60e3)return;leetAt=t; // the show at most once a minute
+  leetTune();
+  const fx=document.createElement('div');fx.className='fx leet';fx.setAttribute('aria-hidden','true');
+  let rain='';for(let k=0;k<36;k++)rain+=`<span style="left:${(k/36*100).toFixed(1)}%;--d:${(Math.random()*.8).toFixed(2)}s;--s:${(1+Math.random()*1.2).toFixed(2)}s">${Array.from({length:18},()=>'01337#$/\\<>'[Math.floor(Math.random()*12)]).join('<br>')}</span>`;
+  fx.innerHTML=rain+'<b data-t="1337">1337</b><em>'+B[i].n+' x1337 · l33t h4x0r · profit ×1.337</em>';
+  document.body.appendChild(fx);setTimeout(()=>fx.remove(),2800);
+}
+HOOK.leet=leet;
 const makeAC=()=>{if(!AC&&S.sound)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}};
 
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;d.title='Click to dismiss';d.onclick=()=>d.remove();$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
@@ -775,11 +836,14 @@ $('wipe').onclick=()=>modal('Erase all progress?','Everything is deleted, includ
 // patched: random between 2 and 6 minutes (4 on average), half that with the Bug triage bot perk.
 const BUG_MIN=120,BUG_MAX=360;
 const bugWait=()=>(BUG_MIN+Math.random()*(BUG_MAX-BUG_MIN))*1e3/(perk(20)?2:1);
-$('bug').onclick=()=>{$('bug').hidden=true;S.bugs++;S.nextBug=NOW()+bugWait();sound('up');
-  const g=bugSkip(true);toast('Patched! Skipped 5 minutes ahead'+(g>0?': '+money(g)+' earned':''))};
+let superBug=false; // 1 in 20 reports is secretly a super bug; it looks the same until patched
+$('bug').onclick=()=>{$('bug').hidden=true;S.bugs++;S.nextBug=NOW()+bugWait();
+  const sup=superBug;superBug=false;const g=bugSkip(true,sup?310:BUG_SKIP);
+  if(sup){superDebug();toast('SUPER DEBUG!!! Skipped 5 minutes 10 seconds ahead'+(g>0?': '+money(g)+' earned':''))}
+  else{sound('up');toast('Patched! Skipped 5 minutes ahead'+(g>0?': '+money(g)+' earned':''))}};
 function bugs(){
   if(!$('bug').hidden||NOW()<S.nextBug||S.life<=50)return;
-  set($('bug'),'Bug report: patch it to skip 5 minutes');$('bug').hidden=false;sound('bug');
+  set($('bug'),'Bug report: patch it to skip 5 minutes');$('bug').hidden=false;sound('bug');superBug=Math.random()<1/20;
 }
 
 // ---------- saving and time away ----------
@@ -838,9 +902,9 @@ async function verify(welcome){
 function catchUp(from,to){
   const away=(to-from)/1e3;if(away<1)return 0;
   const c0=S.total,steps=Math.min(400,Math.ceil(away/5)),h=away/steps,real=NOW;
-  const toastFn=HOOK.toast;HOOK.toast=()=>{};
+  const toastFn=HOOK.toast,leetFn=HOOK.leet;HOOK.toast=()=>{};HOOK.leet=()=>{};
   let t=from;NOW=()=>t;
-  try{for(let k=0;k<steps;k++){t=from+(k+1)*h*1e3;step(h);tick()}}finally{NOW=real;HOOK.toast=toastFn;W=Math.max(W,to)}
+  try{for(let k=0;k<steps;k++){t=from+(k+1)*h*1e3;step(h);tick()}}finally{NOW=real;HOOK.toast=toastFn;HOOK.leet=leetFn;W=Math.max(W,to)}
   return S.total-c0;
 }
 

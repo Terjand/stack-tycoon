@@ -3,7 +3,7 @@
 const VERSION = '1.5.10'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
-const HOOK = { toast() {}, snd() {}, reset() {} };
+const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
 const CAP = 1e300; // cash ceiling, keeps numbers inside floating-point range
 const SING_NEED = 1e115; // cash in one run that opens the Singularity
 
@@ -26,7 +26,8 @@ const N = B.length;
 const range = (a, b, s) => { const r = []; for (let x = a; x <= b; x += s) r.push(x); return r; };
 const SPD = [25, 50, 100, 200, 300, 400];
 const P3 = range(500, 1500, 100), P5 = range(1750, 5000, 250), P7 = range(5500, 10000, 500);
-const MS = [...SPD, ...P3, ...P5, ...P7];
+const LEET = 1337; // a small extra milestone: profit ×1.337
+const MS = [...SPD, ...P3, LEET, ...P5, ...P7].sort((a, b) => a - b);
 const ALLMS = [25, 50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6500, 8000, 10000];
 
 function roman(n) {
@@ -284,6 +285,7 @@ function recalc() {
     for (const t of P3) if (o >= t) m *= 3 + f;
     for (const t of P5) if (o >= t) m *= 5 + f;
     for (const t of P7) if (o >= t) m *= 7 + f;
+    if (o >= LEET) m *= 1.337;
     SP[i] = s; MU[i] = Math.min(m, 1e290);
   }
   PCT = pct;
@@ -490,8 +492,8 @@ function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math
 // minutes left. Idle manual businesses gain nothing. With apply=false it only
 // returns what the skip would pay.
 const BUG_SKIP = 300;
-function bugSkip(apply) {
-  const dt = BUG_SKIP * timeMul(); let g = 0;
+function bugSkip(apply, secs = BUG_SKIP) {
+  const dt = secs * timeMul(); let g = 0;
   for (let i = 0; i < N; i++) {
     if (!S.owned[i] || !(S.mgr[i] || S.run[i])) continue;
     const t = cyc(i), p = S.prog[i] + dt;
@@ -503,7 +505,7 @@ function bugSkip(apply) {
   if (apply) earn(g);
   return g;
 }
-const msReward = t => SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
+const msReward = t => t === LEET ? 'profit ×1.337' : SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
 function buyN(i, k, quiet) {
   const c = cost(i, k);
   if (k < 1 || c > S.cash) return false;
@@ -511,11 +513,12 @@ function buyN(i, k, quiet) {
   S.cash -= c; S.owned[i] += k;
   // when each milestone was reached this run, for the Reached list
   for (const t of MS) if (before < t && S.owned[i] >= t) S.msT[i + ':' + t] = NOW();
+  if (before < LEET && S.owned[i] >= LEET) HOOK.leet(i);
   { const mn = Math.min(...S.owned); for (const t of ALLMS) if (mnBefore < t && mn >= t) S.msT['all:' + t] = NOW(); }
   if (quiet) return true;
   recalc();
   {
-    for (const t of MS) if (before < t && S.owned[i] >= t) HOOK.toast(B[i].n + ' reached ' + intf(t) + ': ' + msReward(t));
+    for (const t of MS) if (t !== LEET && before < t && S.owned[i] >= t) HOOK.toast(B[i].n + ' reached ' + intf(t) + ': ' + msReward(t));
     const mn = Math.min(...S.owned);
     for (const t of ALLMS) if (mnBefore < t && mn >= t) HOOK.toast('Every business at ' + intf(t) + ': all profit ×2');
     if (before === 0) HOOK.toast(B[i].n + ' is open for business');
