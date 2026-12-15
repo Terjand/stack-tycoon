@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#1f2328);--ink:light-dark(#0b0d0f,#eef1f3);
---mute:light-dark(#56606a,#98a2ab);--line:light-dark(#bcc4cb,#30363c);--tile:light-dark(#e9edf0,#262b30);
---red:#e8251a;--top:#0b0d0f}
+--bg:light-dark(#d5dbe0,#20252a);--card:light-dark(#fff,#2a3036);--ink:light-dark(#0b0d0f,#eef1f3);
+--mute:light-dark(#56606a,#a8b2bb);--line:light-dark(#bcc4cb,#414950);--tile:light-dark(#e9edf0,#343b42);
+--red:#e8251a;--top:#15191d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -30,7 +30,9 @@ header{background:var(--top);color:#f2f4f6}
 .meter{border-top:1px solid #3a4148;padding-top:8px}
 .meter b{display:block;font-family:"Inter Tight";font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meter span{color:#a9b2ba;font-size:13px}
-#bug{grid-column:1/-1;justify-self:start;background:var(--red);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;min-height:44px}
+#bug{position:fixed;left:calc(216px + 24px);bottom:22px;z-index:25;background:var(--red);color:#fff;border-radius:999px;padding:11px 20px;font-weight:600;min-height:44px;box-shadow:0 10px 30px #0008,0 0 0 0 rgba(232,37,26,.5);animation:bugIn .35s ease-out,hireGlow 1.6s 0.35s infinite;max-width:min(440px,calc(100vw - 32px))}
+#bug:hover{background:#c81d13}
+@keyframes bugIn{from{transform:translateY(24px);opacity:0}}
 #bug[hidden]{display:none}
 #ev{grid-column:1/-1;border:1px solid var(--red);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 #ev[hidden]{display:none}
@@ -39,7 +41,7 @@ header{background:var(--top);color:#f2f4f6}
 #ev em{font-style:normal;color:var(--red);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
 /* layout: menu on the left, the game on the right; on narrow screens the menu sits on top */
 .app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
-.side{background:var(--top);color:#f2f4f6;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;border-right:1px solid #23292f;z-index:5}
+.side{background:var(--top);color:#f2f4f6;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;border-right:1px solid #2a3036;z-index:5}
 .sideTop{display:flex;flex-direction:column;gap:12px;padding:20px 16px 14px}
 .side .brand{margin:0;white-space:nowrap;flex-wrap:wrap;row-gap:0}
 .side .ver{flex-basis:100%;margin:2px 0 0 38px}
@@ -52,7 +54,7 @@ header{background:var(--top);color:#f2f4f6}
 .lightBtn svg{width:15px;height:15px;fill:currentColor}
 .tabs{display:flex;flex-direction:column;gap:2px;padding:4px 8px 20px}
 .tabs button{display:flex;align-items:center;color:#a9b2ba;padding:9px 12px;min-height:42px;white-space:nowrap;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-weight:500;text-align:left}
-.tabs button:hover:not(.locked){background:#161a1e;color:#fff}
+.tabs button:hover:not(.locked){background:#20252a;color:#fff}
 .tabs button[hidden]{display:none}
 .ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
 #mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center}
@@ -68,7 +70,7 @@ header{background:var(--top);color:#f2f4f6}
 .tabs button.new{animation:newtab 1.8s ease-in-out infinite}
 @keyframes newtab{0%,100%{color:#a9b2ba}50%{color:#fff;text-shadow:0 0 12px rgba(232,37,26,.85)}}
 @media(prefers-reduced-motion:reduce){.tabs button.new{animation:none;color:#fff}}
-.tabs button[aria-selected=true]{color:#fff;border-color:var(--red);background:#161a1e}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--red);background:#262c32}
 .tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:50%;font-size:12px;font-weight:700;line-height:18px;width:18px;height:18px;flex:none;margin-left:auto;text-align:center;box-sizing:border-box}
 .tabs i:empty{display:none}
 main{padding-block:20px 48px}
@@ -178,7 +180,7 @@ select{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border
 .stats b{font-variant-numeric:tabular-nums;text-align:right}
 #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;max-width:min(360px,calc(100vw - 32px))}
 .toast{background:var(--top);color:#fff;border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0004;animation:in .25s;cursor:pointer;user-select:none}
-.toast:hover{background:#1c2126}
+.toast:hover{background:#232a30}
 @keyframes in{from{transform:translateY(10px);opacity:0}}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:30;padding:16px}
 .modal[hidden]{display:none}
@@ -194,8 +196,9 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 #upd i{font-style:normal}
 @media(max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:sticky;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #23292f}
+  .side{position:sticky;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #2a3036}
   .side .ver{flex-basis:auto;margin:0 0 0 8px}
+  #bug{left:16px}
   .side .brand{flex-wrap:nowrap}
   .sideTop{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px 4px}
   .lightBtn{align-self:center}
