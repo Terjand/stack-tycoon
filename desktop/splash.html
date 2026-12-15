@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack Tycoon</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+html,body{margin:0;height:100%;background:#0b0d0f;color:#f2f4f6;font:14px/1.4 Inter,system-ui,sans-serif;user-select:none;overflow:hidden}
+body{display:grid;place-items:center;-webkit-app-region:drag;background:radial-gradient(120% 80% at 50% 0%,#1b2026 0%,#0b0d0f 65%)}
+.box{width:100%;padding:0 40px;box-sizing:border-box;text-align:center}
+.logo{width:104px;height:104px;filter:drop-shadow(0 10px 24px #0008)}
+.led{animation:blink 1.2s infinite}
+.led.b{animation-delay:.2s}.led.c{animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:1}30%{opacity:.25}}
+h1{font:700 24px/1.1 "Inter Tight",Inter,sans-serif;margin:20px 0 26px;letter-spacing:.2px}
+#st{color:#a9b2ba;min-height:20px}
+.bar{height:6px;border-radius:6px;background:#23292f;overflow:hidden;margin:14px auto 0;max-width:240px}
+.bar i{display:block;height:100%;width:0;background:#e8251a;border-radius:6px;transition:width .25s}
+.bar.ind i{width:35%;animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
+#play{-webkit-app-region:no-drag;margin-top:18px;background:transparent;color:#f2f4f6;border:1px solid #3a4148;border-radius:8px;padding:8px 16px;font:600 13px Inter,sans-serif;cursor:pointer}
+#play:hover{border-color:#e8251a}
+#play[hidden]{display:inline-block;visibility:hidden}
+#ver{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#5d666f;font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="box">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/>
+    <circle class="led" cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle class="led b" cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle class="led c" cx="8" cy="25.5" r="1.5" fill="#fff"/>
+    <rect x="14" y="6.5" width="11" height="2" rx="1" fill="#b9c1c8"/><rect x="14" y="15.5" width="11" height="2" rx="1" fill="#b9c1c8"/><rect x="14" y="24.5" width="11" height="2" rx="1" fill="#ffd2cf"/>
+  </svg>
+  <h1>Stack Tycoon</h1>
+  <div id="st">Starting…</div>
+  <div class="bar ind" id="bar"><i id="fill"></i></div>
+  <button id="play" hidden>Play now, update later</button>
+</div>
+<div id="ver"></div>
+<script>
+{
+  const st = document.getElementById('st'), bar = document.getElementById('bar'), fill = document.getElementById('fill'), play = document.getElementById('play');
+  const v = new URLSearchParams(location.search).get('v');
+  if (v) document.getElementById('ver').textContent = 'Version ' + v;
+  const TEXT = { checking: 'Checking for updates…', installing: 'Installing update…', starting: 'Starting…', offline: 'Couldn’t check for updates. Starting…' };
+  function render(s) {
+    const pct = Math.max(0, Math.min(100, +s.percent || 0));
+    st.textContent = s.state === 'downloading' ? 'Downloading update' + (s.version ? ' ' + s.version : '') + ' · ' + Math.floor(pct) + '%' : TEXT[s.state] || TEXT.starting;
+    bar.classList.toggle('ind', s.state !== 'downloading');
+    fill.style.width = s.state === 'downloading' ? pct + '%' : '';
+    play.hidden = !s.canSkip;
+  }
+  if (window.splash) { window.splash.on(render); play.onclick = () => window.splash.play(); }
+  else { const [state, percent] = (new URLSearchParams(location.search).get('demo') || 'checking').split('-'); render({ state, percent, version: '1.3.1', canSkip: state === 'downloading' }); } // preview without the app
+}
+</script>
+</body>
+</html>

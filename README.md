@@ -53,7 +53,8 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 | `core.js` | Game rules, numbers and state |
 | `index.html` | The interface |
 | `tools/sim.js` | Balance simulator |
-| `desktop/main.js` | Electron window, menu, offline fonts |
+| `desktop/main.js` | Electron window, menu, offline fonts, launcher and updates |
+| `desktop/splash.html` | Launcher window: checks for, downloads and installs updates before the game opens (open it in a browser with `?demo=downloading-42` to preview a state) |
 | `desktop/fonts.css`, `desktop/fonts/` | Bundled fonts and their licenses |
 | `package.json` | Scripts and electron-builder settings |
 
@@ -62,7 +63,7 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 1. Raise `"version"` in `package.json` (for example 1.2.0 → 1.2.1).
 2. Optionally write `release-notes/v1.2.1.md`; without it, GitHub writes notes from the commits.
 3. Commit, then tag and push: `git tag v1.2.1 && git push origin main v1.2.1`.
-4. GitHub Actions (`.github/workflows/release.yml`) builds the Windows installer and Linux AppImage and publishes the release. Installed copies find it on their next start (and every 4 hours) and update themselves.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the Windows installer and Linux AppImage and publishes the release. Installed copies find it in the launcher on their next start, install it silently and open the game, with no clicks. While playing they check every 4 hours and offer a restart.
 
 ## Later: Steam
 

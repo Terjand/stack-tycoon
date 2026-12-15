@@ -65,24 +65,73 @@ function buildMenu() {
   ]));
 }
 
-// Updates come from the GitHub releases page. The new version downloads in the
-// background; the game shows a restart button, and it also installs on quit.
-let pendingUpdate = null;
-function setupUpdates() {
-  if (!app.isPackaged) return;                                // running from source
-  if (process.platform === 'linux' && !process.env.APPIMAGE) return; // only the AppImage can replace itself
+// Updates come from the GitHub releases page. At launch a small launcher window
+// checks for one first: if there is, it downloads, installs silently and restarts
+// the game, with no clicks. Offline or on error, the game just starts.
+// While playing, new versions download in the background and the game offers a
+// restart (they also install silently when the game is closed).
+let pendingUpdate = null, splash = null, gameStarted = false;
+const updatesSupported = () => app.isPackaged && !(process.platform === 'linux' && !process.env.APPIMAGE);
+
+function showSplash() {
+  splash = new BrowserWindow({
+    width: 380, height: 440, frame: false, resizable: false, maximizable: false, fullscreenable: false,
+    center: true, show: false, backgroundColor: '#0b0d0f', title: 'Stack Tycoon',
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'splash-preload.js') },
+  });
+  splash.once('ready-to-show', () => splash && splash.show());
+  splash.on('closed', () => { splash = null; if (!gameStarted) app.quit(); });
+  splash.loadFile(path.join(__dirname, 'splash.html'), { query: { v: app.getVersion() } });
+}
+const splashState = s => { if (splash) splash.webContents.send('splash', s); };
+
+// Opens the game; the launcher closes once the game window is on screen.
+function startGame() {
+  if (gameStarted) return;
+  gameStarted = true;
+  splashState({ state: 'starting' });
+  createWindow();
+  win.once('ready-to-show', () => { if (splash) splash.destroy(); });
+}
+
+function launch() {
+  if (!updatesSupported()) { createWindow(); gameStarted = true; return; }
+  const t0 = Date.now();
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', e => {
+    console.error('Update check failed:', e && e.message);
+    if (!gameStarted) { splashState({ state: 'offline' }); setTimeout(startGame, 1200); }
+  });
+  autoUpdater.on('update-not-available', () => { if (!gameStarted) setTimeout(startGame, Math.max(0, 1200 - (Date.now() - t0))); });
+  let skipAt = 0, version = '';
+  autoUpdater.on('update-available', info => {
+    version = info.version;
+    skipAt = Date.now() + 4000;                     // offer "Play now" if it takes a while
+    if (!gameStarted) splashState({ state: 'downloading', version, percent: 0 });
+  });
+  autoUpdater.on('download-progress', p => {
+    if (!gameStarted) splashState({ state: 'downloading', version, percent: p.percent, canSkip: Date.now() > skipAt });
+  });
   autoUpdater.on('update-downloaded', info => {
     pendingUpdate = { version: info.version };
-    if (win) win.webContents.send('update', pendingUpdate);
+    if (!gameStarted) {                             // still at the launcher: install right away
+      splashState({ state: 'installing' });
+      setTimeout(() => autoUpdater.quitAndInstall(true, true), 600);
+    } else if (win) win.webContents.send('update', pendingUpdate);
   });
-  autoUpdater.on('error', e => console.error('Update check failed:', e && e.message));
+  ipcMain.on('splash-play', startGame);
+
+  showSplash();
+  splashState({ state: 'checking' });
+  setTimeout(() => { if (!gameStarted && !version) startGame(); }, 10000); // a slow check never blocks play
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   check();
   setInterval(check, 4 * 3600e3);
 }
-ipcMain.on('update-restart', () => { if (pendingUpdate) autoUpdater.quitAndInstall(); });
+// Silent install, then the game starts again by itself.
+ipcMain.on('update-restart', () => { if (pendingUpdate) autoUpdater.quitAndInstall(true, true); });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
@@ -93,10 +142,9 @@ app.whenReady().then(() => {
     (_d, cb) => cb({ cancel: true })
   );
   buildMenu();
-  createWindow();
-  setupUpdates();
+  launch();
   // Steam integration (steamworks.js: achievements, cloud saves) goes here when you're ready.
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin' && (gameStarted || !splash)) app.quit(); });
