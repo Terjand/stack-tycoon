@@ -200,7 +200,8 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="bar-top">
       <div class="seg" id="mode"></div>
       <span class="hint">Click an icon to run a job, or automate it with a sysadmin.</span>
-      <div class="autos" id="autosBiz" hidden>
+      <div class="autos" id="autosBiz">
+        <label class="tg" data-need=""><input type="checkbox" data-auto="perSec"><i></i>Always show income per second</label>
         <label class="tg" data-need="a1"><input type="checkbox" data-auto="autoMgr"><i></i>Auto-hire sysadmins</label>
         <label class="tg" data-need="a2"><input type="checkbox" data-auto="autoBuy"><i></i>Auto-buy businesses</label>
         <label class="tg" data-need="a3"><input type="checkbox" data-auto="autoUp"><i></i>Auto-buy upgrades</label>
@@ -460,9 +461,8 @@ function frame(){
   $('mkt').hidden=curPhase<0;
   if(curPhase>=0){const m=MARKET[curPhase],names=[m.lead,...m.rel.map(x=>x[0])].filter(i=>S.owned[i]).map(i=>B[i].n);set($('mktN'),m.n);set($('mktD'),m.d+(names.length?' In demand: '+names.join(', ')+'.':''))}
   if(eo){const x=EV[S.ev.k];set($('evN'),x.n);set($('evD'),x.d);set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
-  const hasA=k=>k==='a3'?rd('a3')||perk(35):rd(k);
+  const hasA=k=>!k||(k==='a3'?rd('a3')||perk(35):rd(k));
   for(const l of document.querySelectorAll('.tg[data-need]')){l.hidden=!hasA(l.dataset.need);const c=l.firstElementChild;if(c.checked!==S[c.dataset.auto])c.checked=S[c.dataset.auto]}
-  $('autosBiz').hidden=!['a1','a2','a3'].some(hasA);
   if(view!=='biz')return;
   for(let i=0;i<N;i++){
     const e=E[i],o=S.owned[i],t=cyc(i),on=o>0;
@@ -474,7 +474,7 @@ function frame(){
     const fast=S.mgr[i]&&t<.25;
     e.f.classList.toggle('fast',fast);
     if(!fast)e.f.style.width=(on?Math.min(100,S.prog[i]/t*100):0)+'%';
-    set(e.p,on?(fast?money(pay(i)/t)+'/s':money(pay(i))):'Locked');
+    set(e.p,on?(fast||S.perSec?money(pay(i)/t)+'/s':money(pay(i))):'Locked');
     set(e.t,fast?'Nonstop':on&&(S.mgr[i]||S.run[i])?dur(Math.max(0,t-S.prog[i]))+' left':dur(t)+' per job');
     const dd=on?inDemand(i):0;e.dm.hidden=!dd;if(dd){e.dm.className='dem d1';set(e.dm,'In demand')}
     const sa=on?S.mgr[i]?2:1:0;
