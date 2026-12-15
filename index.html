@@ -593,11 +593,11 @@ $('wipe').onclick=()=>modal('Erase all progress?','Everything is deleted, includ
 // ---------- bug reports ----------
 let bugUntil=0;
 $('bug').onclick=()=>{$('bug').hidden=true;bugUntil=0;S.bugs++;sound('up');
-  const g=bugReward();earn(g);toast('Patched! Bounty paid: '+money(g)+' (5 minutes of income)')};
+  const g=bugSkip(true);toast('Patched! Skipped 10 minutes ahead'+(g>0?': '+money(g)+' earned':''))};
 function bugs(){
   const n=NOW();
   if(bugUntil&&n>bugUntil){$('bug').hidden=true;bugUntil=0}
-  if(bugUntil)set($('bug'),'Bug report incoming: patch it for '+money(bugReward()));
+  if(bugUntil)set($('bug'),'Bug report incoming: patch it to skip 10 minutes');
   if(!bugUntil&&n>S.nextBug&&S.life>50){bugUntil=n+15e3;$('bug').hidden=false;sound('bug');S.nextBug=n+(120+Math.random()*240)*1e3/(perk(20)?2:1)}
 }
 

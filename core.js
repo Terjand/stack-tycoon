@@ -385,8 +385,24 @@ function step(dt) {
 const costF = () => evKind('cost') ? .9 : 1;
 function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1) * costF(); }
 function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash / costF() * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
-// bug report reward: 5 minutes of income from every business owned, run by hand or not
-function bugReward() { let s = 0; for (let i = 0; i < N; i++) if (S.owned[i]) s += pay(i) / evM(i) / cyc(i); return Math.min(1e300, s * 300); }
+// bug report: skip every business's timer 10 minutes ahead. Automated businesses
+// finish every job that fits; a job started by hand finishes if it had under 10
+// minutes left. Idle manual businesses gain nothing. With apply=false it only
+// returns what the skip would pay.
+const BUG_SKIP = 600;
+function bugSkip(apply) {
+  const dt = BUG_SKIP * timeMul(); let g = 0;
+  for (let i = 0; i < N; i++) {
+    if (!S.owned[i] || !(S.mgr[i] || S.run[i])) continue;
+    const t = cyc(i), p = S.prog[i] + dt;
+    if (S.mgr[i]) { const c = Math.floor(p / t); g += pay(i) * c; if (apply) S.prog[i] = p - c * t; }
+    else if (p >= t) { g += pay(i); if (apply) { S.prog[i] = 0; S.run[i] = false; } }
+    else if (apply) S.prog[i] = p;
+  }
+  g = Math.min(1e300, g);
+  if (apply) earn(g);
+  return g;
+}
 const msReward = t => SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
 function buyN(i, k, quiet) {
   const c = cost(i, k);
