@@ -30,6 +30,14 @@ header{background:var(--top);color:#f2f4f6}
 .meter{border-top:1px solid #3a4148;padding-top:8px}
 .meter b{display:block;font-family:"Inter Tight";font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meter span{color:#a9b2ba;font-size:13px}
+/* running contracts, under the income in the header */
+.hdCon{grid-column:1/-1;display:grid;gap:6px}
+.hdCon[hidden]{display:none}
+.hdCon button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;text-align:left;font-size:13px;color:#c3cad0;background:#1d2227;border:1px solid #2f363d;border-radius:9px;padding:6px 10px}
+.hdCon button:hover{border-color:#4a535b}
+.hdCon b{color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdCon em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hdCon .prog{grid-column:1/-1;height:5px;margin:2px 0 0;background:#2f363d}
 #bug{position:fixed;left:calc(216px + 24px);bottom:22px;z-index:25;background:var(--red);color:#fff;border-radius:999px;padding:11px 20px;font-weight:600;min-height:44px;box-shadow:0 10px 30px #0008,0 0 0 0 rgba(232,37,26,.5);animation:bugIn .35s ease-out,hireGlow 1.6s 0.35s infinite;max-width:min(440px,calc(100vw - 32px))}
 #bug:hover{background:#c81d13}
 @keyframes bugIn{from{transform:translateY(24px);opacity:0}}
@@ -232,6 +240,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="meters">
       <div class="meter"><b id="ips">$0/s</b><span>Automated income</span></div>
       <div class="meter"><b id="pat">0</b><span>Patents · <span id="patb">+0%</span> profit</span></div>
+      <div class="hdCon" id="hdCon" hidden></div>
     </div>
     <div id="mkt" hidden><span>Market:</span><b id="mktN"></b><span class="qi" tabindex="0" data-src="mktD" aria-label="About the market">?</span><span id="mktD" hidden></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
@@ -573,6 +582,14 @@ function paint(id,key,html){if(lk[id]!==key){lk[id]=key;$(id).innerHTML=html()}}
 
 function lists(){
   tabs();
+  // running contracts in the header, so they can be followed from any page
+  $('hdCon').hidden=!(OPEN.con()&&S.active.length);
+  if(!$('hdCon').hidden){
+    if($('hdCon').children.length!==S.active.length)$('hdCon').innerHTML=S.active.map(()=>'<button data-v="con" title="Open Contracts"><b></b><em></em><span class="prog"><i></i></span></button>').join('');
+    S.active.forEach((c,j)=>{const el=$('hdCon').children[j],p=Math.max(0,Math.min(1,cProg(c)));
+      set(el.querySelector('b'),c.re?'Contract: new target soon':c.k==='units'?'Contract: '+intf(S.owned[c.i])+' / '+intf(c.target)+' '+B[c.i].n:'Contract: earn '+money(c.got)+' / '+money(c.target));
+      set(el.querySelector('em'),Math.floor(p*100)+'% · '+dur(Math.max(0,(c.until-NOW())/1e3))+' left');
+      el.querySelector('i').style.width=p*100+'%'})}
   // menu alerts ("!"). Two kinds:
   //  - something to act on: stays until it is done (sell, pick a contract, IPO, start training, Singularity)
   //  - something new to buy: goes away when the menu is opened, back when something else becomes affordable
