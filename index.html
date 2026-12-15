@@ -31,9 +31,6 @@ header{background:var(--top);color:#f2f4f6}
 .meter{border-top:1px solid #3a4148;padding-top:8px}
 .meter b{display:block;font-family:"Inter Tight";font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meter span{color:#a9b2ba;font-size:13px}
-#next{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
-#next b{color:#fff;font-weight:600}
-#next[hidden]{display:none}
 #bug{grid-column:1/-1;justify-self:start;background:var(--red);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;min-height:44px}
 #bug[hidden]{display:none}
 #ev{grid-column:1/-1;border:1px solid var(--red);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
@@ -45,6 +42,12 @@ nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-i
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs button{color:#a9b2ba;padding:12px 12px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
 .tabs button[hidden]{display:none}
+.tabs button.locked{color:#5d666f;cursor:default;font-style:normal}
+.tabs button.locked svg{width:12px;height:12px;margin-right:5px;vertical-align:-1px;fill:currentColor}
+.tabs button.new{animation:newtab 1.8s ease-in-out infinite}
+.tabs button.new::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:2px}
+@keyframes newtab{0%,100%{color:#a9b2ba}50%{color:#fff;text-shadow:0 0 12px rgba(232,37,26,.85)}}
+@media(prefers-reduced-motion:reduce){.tabs button.new{animation:none;color:#fff}}
 .tabs button[aria-selected=true]{color:#fff;border-color:var(--red)}
 .tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:6px}
 .tabs i:empty{display:none}
@@ -165,7 +168,6 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <div class="meter"><b id="ips">$0/s</b><span>Automated income</span></div>
       <div class="meter"><b id="pat">0</b><span>Patents · <span id="patb">+0%</span> profit</span></div>
     </div>
-    <div id="next"><span>Next system:</span><b id="nextN"></b><span id="nextR"></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
     <button id="bug" hidden>Bug report incoming: patch it</button>
     <div id="upd" hidden><span>Version <b id="updV"></b> <i id="updT">is downloaded and ready.</i></span><button class="btn" id="updBtn">Restart and update</button></div>
@@ -380,19 +382,24 @@ HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 
 // ---------- tabs ----------
 const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
-$('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false">${l}<i id="n-${v}"></i></button>`).join('');
+$('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false"><span id="l-${v}">${l}</span><i id="n-${v}"></i></button>`).join('');
+const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z"/></svg>Locked';
 const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity'};
 function tabs(){
-  for(const[v,,f]of TABS){
-    const open=f();$('t-'+v).hidden=!open;
-    if(open&&SYS[v]&&!S.seen.includes(v)){S.seen.push(v);toast('New system unlocked: '+SYS[v]);sound('unlock')}
+  // Locked systems show only "Locked": what opens them is left for the player to discover.
+  for(const[v,l,f]of TABS){
+    const open=f(),b=$('t-'+v),was=b.dataset.open;
+    if(was!==String(open)){
+      b.dataset.open=open;b.disabled=!open;b.classList.toggle('locked',!open);
+      $('l-'+v).innerHTML=open?l.replace('&','&amp;'):LOCK;
+      b.setAttribute('aria-label',open?l:'Locked system');
+    }
+    if(open&&SYS[v]&&!S.seen.includes(v)){S.seen.push(v);S.fresh.push(v);toast('New system unlocked: '+SYS[v]);sound('unlock')}
+    b.classList.toggle('new',open&&S.fresh.includes(v)&&view!==v);
   }
-  const nx=nextUnlock();
-  $('next').hidden=!nx;
-  if(nx){set($('nextN'),nx[1]);set($('nextR'),nx[2]())}
 }
 function show(v){
-  view=v;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===v);
+  view=v;S.fresh=S.fresh.filter(x=>x!==v);$('t-'+v)?.classList.remove('new');for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===v);
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
   for(const k in lk)delete lk[k];
   if(v==='st'){$('notation').value=S.notation;$('sound').checked=S.sound;$('vol').value=S.vol}
