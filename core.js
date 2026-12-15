@@ -69,7 +69,7 @@ const UPI = Object.fromEntries(UP.map(u => [u.id, u]));
 
 // ---------- tuning knobs (the simulator overrides these to compare) ----------
 const T = {
-  pBase: 2.5e11, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
+  pBase: 9e10, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
   pBonus: .5,                      // profit bonus = 1 + strength * patents ^ pBonus
   puAll: 400, puAllStep: 1.6,      // patent upgrade "all profit ×3" costs
   puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
@@ -291,7 +291,96 @@ const evKind = k => evOn() && EV[S.ev.k].kind === k;
 const evM = i => evKind('biz') && S.ev.b === i ? 2 : evKind('all') ? 1.25 : 1;
 const boost = () => NOW() < S.boostUntil ? S.boostM : 1;
 const cyc = i => B[i].t / SP[i];
-const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i));
+// ---------- market phases ----------
+// As a run earns more, the market moves through themed phases. Each phase has a
+// leading business and three runners-up at about 75%, 50% and 35% of the leader. Two parts:
+//  NAT: a balancing curve (log10, by run earnings in steps of 1e5) that cancels the
+//       natural gap between businesses, measured with tools/sim.js (CAL=…);
+//  MARKET: the designed demand per phase, in log10 relative to the leader.
+const MKT_OFF = -1.2;                  // businesses outside the phase: about 6% of the leader
+const MKT_NORM = -.4;                  // the leader plus three runners-up earn ~2.6× one business; this keeps total income (and pacing) as before
+const MARKET = [
+  { n: 'Office IT', L: 10, lead: 0, rel: [[2, -.125], [1, -.3], [3, -.456]], d: 'Every small business needs tech support.' },
+  { n: 'Dot-com', L: 16, lead: 1, rel: [[3, -.125], [0, -.3], [2, -.456]], d: 'Everyone wants a website.' },
+  { n: 'Mobile boom', L: 24, lead: 2, rel: [[4, -.125], [1, -.3], [3, -.456]], d: 'There\'s an app for that.' },
+  { n: 'Hosting rush', L: 32, lead: 3, rel: [[6, -.125], [5, -.3], [4, -.456]], d: 'Shops are moving online and need servers.' },
+  { n: 'Cloud migration', L: 42, lead: 4, rel: [[3, -.125], [6, -.3], [2, -.456]], d: 'Nobody wants their own servers any more.' },
+  { n: 'Breach season', L: 54, lead: 5, rel: [[4, -.125], [0, -.3], [6, -.456]], d: 'Every week brings a new leak.' },
+  { n: 'Hyperscale', L: 66, lead: 6, rel: [[4, -.125], [9, -.3], [7, -.456]], d: 'Data centers the size of towns.' },
+  { n: 'AI boom', L: 78, lead: 7, rel: [[6, -.125], [8, -.3], [4, -.456]], d: 'Everyone wants a model.' },
+  { n: 'Quantum leap', L: 88, lead: 8, rel: [[7, -.125], [5, -.3], [9, -.456]], d: 'Qubits finally behave.' },
+  { n: 'Space race', L: 97, lead: 9, rel: [[8, -.125], [6, -.3], [3, -.456]], d: 'Coverage for every corner of the planet.' },
+];
+const MKT_CYCLE = 4;                   // past the last phase, the phases repeat, one every 4 orders of magnitude…
+const MKT_HOURS = 6;                   // …or every 6 hours of the run, whichever comes first (the late game grows slowly)
+const NAT = [
+  [0.05,0.14,0.18,0.18,0.18,0.18,0.18,0.18,0.18,0.18],
+  [1.38,1.23,0.69,0.35,0.13,0.28,0.73,0.73,0.73,0.73],
+  [2.52,2.33,1.74,1.35,0.87,0.49,0.38,0.53,0.27,0.27],
+  [3.05,3.24,2.6,2.27,1.76,1.42,0.99,0.7,0.54,0],
+  [2.87,3.66,3.06,2.68,2.16,1.83,1.35,0.93,0.65,0],
+  [2.83,4.08,3.53,3.14,2.55,2.19,1.66,1.17,0.76,0],
+  [2.87,4.57,3.98,3.5,2.85,2.48,1.9,1.37,0.8,0],
+  [3.03,5.06,4.41,3.9,3.21,2.71,2.13,1.53,0.91,0],
+  [3.16,5.59,4.84,4.27,3.58,2.99,2.37,1.7,1,0],
+  [3.44,6.09,5.32,4.71,4.03,3.33,2.66,1.89,1.15,0],
+  [3.81,6.86,6.04,5.36,4.62,3.83,3.02,2.21,1.31,0],
+  [4.08,7.38,6.5,5.74,4.98,4.1,3.17,2.26,1.32,0],
+  [4.21,7.72,6.78,5.96,5.12,4.19,3.19,2.2,1.32,0],
+  [4.2,7.76,6.77,5.92,5.03,4.08,3.07,2.17,1.25,0],
+  [4.12,7.8,6.83,5.91,4.92,3.96,3.12,2.18,1.32,0],
+  [4.08,7.91,6.92,5.98,4.93,4.05,3.19,2.39,1.38,0],
+  [4.09,8.04,7.03,6.01,5.09,4.23,3.42,2.41,1.47,0],
+  [4.13,8.24,7.1,6.21,5.38,4.51,3.59,2.67,1.59,0],
+  [4.06,8.34,7.33,6.48,5.64,4.7,3.83,2.74,1.61,0],
+  [4.06,8.54,7.63,6.76,5.91,4.84,3.97,2.95,1.74,0],
+  [4.1,8.93,7.94,7.07,6.07,5.19,4.17,3.02,1.8,0],
+  [4.26,9.21,8.21,7.42,6.34,5.39,4.44,3.29,2.02,0],
+  [4.28,9.45,8.45,7.7,6.56,5.66,4.55,3.34,2.09,0],
+  [4.31,9.74,8.74,8.01,6.87,5.71,4.66,3.42,2.16,0],
+  [4.13,9.95,8.93,7.97,7.1,5.87,4.61,3.35,2.02,0],
+  [4.15,10.3,9.12,8.26,7.19,5.98,4.8,3.46,2.05,0],
+  [4.06,10.48,9.32,8.41,7.36,6.14,4.91,3.61,2.06,0],
+  [4.2,10.79,9.58,8.69,7.58,6.39,5.15,3.73,2.23,0],
+  [4.14,11.02,9.74,8.9,7.83,6.6,5.26,3.9,2.2,0],
+  [4.25,11.44,10.15,9.1,8.18,6.99,5.58,4.04,2.3,0],
+  [4.31,12.19,10.67,9.42,8.64,7.44,5.93,4.22,2.46,0],
+];
+let MKT_ON = true;
+const runL = () => Math.log10(Math.max(1, S.life));
+function phaseAt(L) {
+  if (L < MARKET[0].L) return -1;
+  const last = MARKET[MARKET.length - 1];
+  if (L < last.L + MKT_CYCLE) { let k = 0; while (k + 1 < MARKET.length && L >= MARKET[k + 1].L) k++; return k; }
+  const hrs = Math.max(0, NOW() - S.start) / 3600e3;
+  return (Math.floor((L - last.L - MKT_CYCLE) / MKT_CYCLE) + Math.floor(hrs / MKT_HOURS)) % MARKET.length;
+}
+function natAt(i, L) {
+  const top = NAT.length - 1, x = L / 5;
+  if (x >= top) return NAT[top][i] + (NAT[top][i] - NAT[top - 10][i]) / 50 * (L - top * 5); // past the table: follow the trend
+  const a = Math.floor(x), f = x - a;
+  return NAT[a][i] * (1 - f) + NAT[a + 1][i] * f;
+}
+const DM = Array(N).fill(1);
+let curPhase = -1;
+let phaseSince = 0;
+function updMarket() {
+  const L = runL(), k = MKT_ON ? phaseAt(L) : -1;
+  if (k !== curPhase) {
+    // announce a shift only when the old phase lasted a while (a fresh run sweeps through early phases in seconds)
+    if (k >= 0 && NOW() - phaseSince > 60e3) { HOOK.toast('Market shift: ' + MARKET[k].n + '. ' + MARKET[k].d); HOOK.snd('ev'); }
+    phaseSince = NOW();
+  }
+  curPhase = k;
+  if (k < 0) { DM.fill(1); return; }
+  const m = MARKET[k], w = Math.min(1, (L - MARKET[0].L) / 2);   // eases in over the first two orders
+  for (let i = 0; i < N; i++) {
+    const r = i === m.lead ? 0 : (m.rel.find(x => x[0] === i) || [0, MKT_OFF])[1];
+    DM[i] = 10 ** (w * (natAt(i, L) + r + MKT_NORM));
+  }
+}
+const inDemand = i => curPhase < 0 ? 0 : MARKET[curPhase].lead === i ? 2 : MARKET[curPhase].rel.some(x => x[0] === i) ? 1 : 0;
+const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i]);
 function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[i]) s += pay(i) / cyc(i); return Math.min(s, 1e305); }
 const timeMul = () => 1 + .5 * sl('time');
 
@@ -361,6 +450,7 @@ function earn(x) {
   for (const c of S.active) if (c.k === 'earn') c.got += x;
 }
 function step(dt) {
+  updMarket();
   dt *= timeMul();
   for (let i = 0; i < N; i++) {
     if (!S.owned[i] || !(S.mgr[i] || S.run[i])) continue;

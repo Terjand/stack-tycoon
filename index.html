@@ -42,6 +42,13 @@ nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-i
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs button{color:#a9b2ba;padding:12px 12px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
 .tabs button[hidden]{display:none}
+#mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
+#mkt b{color:#fff;font-weight:600}
+#mkt[hidden]{display:none}
+.dem{position:absolute;left:50%;top:5px;transform:translateX(-50%);font-size:10px;font-weight:600;letter-spacing:.02em;line-height:1.5;border-radius:999px;padding:0 7px;white-space:nowrap;background:var(--card)}
+.dem.d2{background:var(--red);color:#fff}
+.dem.d1{border:1px solid var(--red);color:var(--red)}
+.dem[hidden]{display:none}
 .tabs button.locked{color:#5d666f;cursor:default;font-style:normal}
 .tabs button.locked svg{width:12px;height:12px;margin-right:5px;vertical-align:-1px;fill:currentColor}
 .tabs button.new{animation:newtab 1.8s ease-in-out infinite}
@@ -168,6 +175,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <div class="meter"><b id="ips">$0/s</b><span>Automated income</span></div>
       <div class="meter"><b id="pat">0</b><span>Patents · <span id="patb">+0%</span> profit</span></div>
     </div>
+    <div id="mkt" hidden><span>Market:</span><b id="mktN"></b><span id="mktD"></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
     <button id="bug" hidden>Bug report incoming: patch it</button>
     <div id="upd" hidden><span>Version <b id="updV"></b> <i id="updT">is downloaded and ready.</i></span><button class="btn" id="updBtn">Restart and update</button></div>
@@ -416,12 +424,12 @@ function qty(i){
   return +m;
 }
 $('grid').innerHTML=B.map((b,i)=>`<article class="biz" id="b${i}">
-<button class="ico" data-run="${i}" id="ic${i}" aria-label="Run ${b.n} job">${svg(b.ic)}<span class="lvl" id="o${i}">0</span></button>
+<button class="ico" data-run="${i}" id="ic${i}" aria-label="Run ${b.n} job">${svg(b.ic)}<span class="lvl" id="o${i}">0</span><span class="dem" id="dm${i}" hidden></span></button>
 <div><div class="r1"><h3>${b.n}</h3><span class="ms" id="m${i}"></span></div>
 <div class="bar"><i id="f${i}"></i><span id="p${i}"></span></div>
 <div class="r2"><span id="t${i}"></span><span class="sa" id="g${i}" tabindex="-1"><button class="hire" data-mgr="${i}" id="h${i}">Automate</button><span class="auto" id="ga${i}">Automated</span></span></div>
 <button class="buy" data-buy="${i}" id="y${i}"><span id="yq${i}"></span><b id="yc${i}"></b></button></div></article>`).join('');
-const E=B.map((_,i)=>({card:$('b'+i),ic:$('ic'+i),o:$('o'+i),m:$('m'+i),f:$('f'+i),p:$('p'+i),t:$('t'+i),g:$('g'+i),h:$('h'+i),ga:$('ga'+i),y:$('y'+i),yq:$('yq'+i),yc:$('yc'+i)}));
+const E=B.map((_,i)=>({card:$('b'+i),ic:$('ic'+i),o:$('o'+i),m:$('m'+i),f:$('f'+i),p:$('p'+i),t:$('t'+i),g:$('g'+i),h:$('h'+i),dm:$('dm'+i),ga:$('ga'+i),y:$('y'+i),yq:$('yq'+i),yc:$('yc'+i)}));
 
 function frame(){
   set($('cash'),money(S.cash));
@@ -431,6 +439,8 @@ function frame(){
   set($('cashsub'),S.life<20?'Click the help desk headset to close your first ticket.':'Earned this run: '+money(S.life));
   const eo=evOn();
   $('ev').hidden=!eo;
+  $('mkt').hidden=curPhase<0;
+  if(curPhase>=0){const m=MARKET[curPhase],names=[m.lead,...m.rel.map(x=>x[0])].filter(i=>S.owned[i]).map(i=>B[i].n);set($('mktN'),m.n);set($('mktD'),m.d+(names.length?' In demand: '+names.join(', ')+'.':''))}
   if(eo){const x=EV[S.ev.k];set($('evN'),x.n);set($('evD'),x.d);set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
   if(view!=='biz')return;
   for(let i=0;i<N;i++){
@@ -445,6 +455,7 @@ function frame(){
     if(!fast)e.f.style.width=(on?Math.min(100,S.prog[i]/t*100):0)+'%';
     set(e.p,on?(fast?money(pay(i)/t)+'/s':money(pay(i))):'Locked');
     set(e.t,fast?'Nonstop':on&&(S.mgr[i]||S.run[i])?dur(Math.max(0,t-S.prog[i]))+' left':dur(t)+' per job');
+    const dd=on?inDemand(i):0;e.dm.hidden=!dd;if(dd){e.dm.className='dem d1';set(e.dm,'In demand')}
     const sa=on?S.mgr[i]?2:1:0;
     e.g.hidden=!sa;e.h.hidden=sa!==1;e.ga.hidden=sa!==2;
     if(sa===1){e.h.disabled=B[i].mc>S.cash;e.g.dataset.tip='Hire '+B[i].mn+' · '+money(B[i].mc)+'\nRuns '+B[i].n+' jobs nonstop, even while the game is closed.'}

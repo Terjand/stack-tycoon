@@ -11,7 +11,7 @@ Systems unlock one at a time, and each one boosts the ones before it. Times are 
 | System | Unlocks | Bot reaches it |
 | --- | --- | --- |
 | Businesses, sysadmins, upgrades | Start | |
-| Patents (sell the company) | Earn $2.00 B in one era | first sale at ~2h 35m |
+| Patents (sell the company) | Earn $2.00 B in one era | first sale at ~2h 40m |
 | R&D lab (research tree, automation) | First sale | ~2h |
 | Contracts (reputation) | 5 sales | ~5h |
 | IPO (shares, shareholder perks) | 1e19 patents in one era | ~1 day |
@@ -25,6 +25,9 @@ Systems unlock one at a time, and each one boosts the ones before it. Times are 
 node tools/sim.js 30          # play 30 days and print the key moments
 node tools/sim.js 3 new verbose   # every sale
 node tools/sim.js 2 old       # the 1.0.0 patent rules, for comparison
+LEAD=1 node tools/sim.js 30   # which business leads, and how close the others are, per market phase
+CAL=/tmp/nat.json node tools/sim.js 70 && python3 tools/market-cal.py /tmp/nat.json
+                              # re-measure the market balancing table after changing businesses or upgrades
 ```
 
 Tuning knobs are in the `T` object near the top of `core.js`.
