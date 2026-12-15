@@ -9,7 +9,7 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + `
 globalThis.G = { get S() { return S; }, get PCT() { return PCT; }, T, setNow: f => { NOW = f; }, setRand: f => { RAND = f; },
   reset: () => { S = DEF(); sync(); }, buildPU, sync, recalc, step, tick, autoBuy, buyAllUp, hire, buyPU, PU, RD, buyRD, rdAvail,
-  claim, held, sell, ipo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
+  claim, held, sell, buyN, cost, ipo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
   freeCores, WL, SU, buySU, sl, pb, rpRate, num, dur, tSlots, sigmaFor, pay, cyc, B, NAT, DM, setMkt: v => { MKT_ON = v; }, updMarket, get curPhase() { return curPhase; }, MARKET };`, ctx);
 const G = ctx.G;
 // CAL=path: play with market phases off and write the natural gap table for core.js
@@ -21,7 +21,7 @@ if (preset === 'old') { // the 1.0.0 patent rules, for comparison
   Object.assign(G.T, { pBase: 1e12, pK: 100, pExp: .5, pBonus: 1, puAll: 20, puAllStep: 1.5, puBiz: 5, puBizStep: 1.8 });
   G.buildPU();
 }
-let seed = 12345;
+let seed = +process.env.SEED || 12345;
 G.setRand(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
 let t = 0;
 G.setNow(() => t * 1000);
@@ -53,9 +53,19 @@ function trackLead(dt) {
   }
   if (best !== curLead) { leadLog.push([t, best, G.S.runs]); curLead = best; leadSince = t; }
 }
+// CON=1: how contracts end (done or missed) and how much of their time they took
+const CON = !!process.env.CON, conSeen = new Map(), conRes = [];
+let conDone = 0;
+function trackCon() {
+  const S = G.S, now = new Set(S.active);
+  for (const c of S.active) if (!conSeen.has(c)) conSeen.set(c, { t, k: c.k });
+  for (const [c, v] of conSeen) if (!now.has(c)) { const ok = S.cDone > conDone; if (ok) conDone++; conRes.push({ day: v.t / 86400, k: v.k, ok, f: (t - v.t) / c.dur }); conSeen.delete(c); }
+  conDone = S.cDone;
+}
 const end = days * 86400;
 while (t < end) {
   const S = G.S, runT = t - runStart;
+  if (CON) trackCon();
   const dt = Math.min(30, Math.max(2, runT / 60));
   // player actions
   if (t - lastClick >= 2) { lastClick = t; for (let i = 0; i < 10; i++) if (S.owned[i] && !S.mgr[i]) S.run[i] = true; }
@@ -122,6 +132,12 @@ while (t < end) {
 }
 const S = G.S;
 for (const [tt, m] of log) if (verbose || !m.startsWith('sale') || /sale #(1|2|3|4|5|10|20|50|100|200|500)\b/.test(m)) console.log(fmt(tt).padStart(9), ' ', m);
+if (CON) for (const [lo, hi] of [[0, 1], [1, 3], [3, 10], [10, 31]]) for (const k of ['units', 'earn']) {
+  const r = conRes.filter(x => x.k === k && x.day >= lo && x.day < hi), ok = r.filter(x => x.ok), fs = ok.map(x => x.f).sort((a, b) => a - b);
+  const q = p => fs.length ? (fs[Math.floor(p * (fs.length - 1))] * 100).toFixed(0) + '%' : '-';
+  console.log(`contracts day ${lo}-${hi} ${k.padEnd(5)}: ${r.length} taken, ${r.length ? (ok.length / r.length * 100).toFixed(0) : '-'}% delivered; time used: 10th ${q(.1)}, median ${q(.5)}, 90th ${q(.9)}, under 10% of the time: ${fs.length ? (fs.filter(f => f < .1).length / fs.length * 100).toFixed(0) : '-'}%`);
+}
+if (CON) console.log('reputation earned in total: ' + G.num(G.S.repTot) + ', delivered ' + G.S.cDone + ', missed ' + G.S.cFail);
 console.log(`--- after ${days} days: sales ${sales}, IPOs ${S.ipos}, singularities ${S.sing}, shares ${G.num(S.shares)}, rep ${G.num(S.rep)}, racks ${S.racks}, RD ${S.rd.length}/${G.RD.length}, ach ${S.ach.length}, cash ${G.num(S.cash)}, total ${G.num(S.total)}`);
 if (CAL) {
   // gap to the leader, negated, per bracket; unseen businesses copy their neighbour, unseen brackets copy the last

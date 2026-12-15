@@ -26,6 +26,8 @@ node tools/sim.js 30          # play 30 days and print the key moments
 node tools/sim.js 3 new verbose   # every sale
 node tools/sim.js 2 old       # the 1.0.0 patent rules, for comparison
 LEAD=1 node tools/sim.js 30   # which business leads, and how close the others are, per market phase
+CON=1 node tools/sim.js 30    # how often contracts are delivered, and how much of their time they take
+SEED=777 node tools/sim.js 30 # another random seed, to tell balance changes from luck
 CAL=/tmp/nat.json node tools/sim.js 70 && python3 tools/market-cal.py /tmp/nat.json
                               # re-measure the market balancing table after changing businesses or upgrades
 ```

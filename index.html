@@ -236,6 +236,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="rowbtns"><button class="btn" id="sell">Sell the company</button><span class="hint" id="sellHint"></span></div>
     <h2 class="s">Patent upgrades</h2>
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
+    <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="hint">Buys every patent upgrade that costs under 1% of the patents you hold.</span></div>
     <div class="list" id="puList"></div>
   </section>
 
@@ -528,6 +529,7 @@ function lists(){
     set($('pNextTxt'),'Next patent at '+money(nx)+' earned this era ('+money(S.cyc)+' so far).');
     $('sell').disabled=cl<1;
     set($('sellHint'),cl>=1?'Bonus after selling: '+pctTxt(1+PCT*(held()+cl)**T.pBonus):'');
+    $('buyCheapPU').disabled=!cheapPU().length;
     const avail=held(),pus=PU.filter(p=>!PUS.has(p.id)).slice(0,12);
     paint('puList','p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation,()=>pus.map(p=>item(p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum',p.name,p.d,btn(`data-pu="${p.id}"`,num(p.cost)+' patents',p.cost>avail))).join(''));
   }
@@ -543,10 +545,11 @@ function lists(){
   }
   if(view==='con'){
     set($('repHave'),num(S.rep));set($('repEff'),'×'+num(repProfit()));set($('cSlots'),S.active.length+' / '+cSlots());
-    const desc=c=>c.k==='units'?'Reach '+intf(c.target)+' '+B[c.i].n+' units (you have '+intf(S.owned[c.i])+')':'Earn '+money(c.target)+' after accepting';
-    $('actList').innerHTML=S.active.map(c=>{const p=c.k==='units'?S.owned[c.i]/c.target:c.got/c.target;return item(c.k==='units'?B[c.i].ic:'deal',(c.k==='units'?B[c.i].n+' expansion':'Revenue target')+': +'+num(Math.round(c.reward*repGain()))+' reputation',desc(c)+'<span class="prog" style="display:block"><i style="width:'+Math.min(100,p*100)+'%"></i></span>','<span class="done">'+dur(Math.max(0,(c.until-NOW())/1e3))+' left</span>')}).join('')||'<p class="hint">No contract in progress. Accept an offer below.</p>';
-    set($('offerTxt'),S.offers.length<3?'A new offer arrives every 90 seconds, up to three.':'Three offers waiting. Accepting one makes room for the next.');
-    paint('offList','o'+S.offers.map(o=>o.target+'.'+o.reward).join()+(S.active.length<cSlots())+S.notation,()=>S.offers.map((o,j)=>item(o.k==='units'?B[o.i].ic:'deal',(o.k==='units'?B[o.i].n+' expansion':'Revenue target')+': +'+num(Math.round(o.reward*repGain()))+' reputation',desc(o)+' within '+dur(o.dur),btn(`data-acc="${j}"`,'Accept',S.active.length>=cSlots()))).join(''));
+    const desc=c=>c.re?'Your company changed: a new target is set one minute into the new run, for the time left':c.k==='units'?'Reach '+intf(c.target)+' '+B[c.i].n+' units (you have '+intf(S.owned[c.i])+')':'Earn '+money(c.target)+' after accepting';
+    $('actList').innerHTML=S.active.map(c=>{const p=Math.max(0,cProg(c));return item(c.k==='units'?B[c.i].ic:'deal',(c.k==='units'?B[c.i].n+' expansion':'Revenue target')+': +'+num(Math.round(c.reward*repGain()))+' reputation',desc(c)+'<span class="prog" style="display:block"><i style="width:'+Math.min(100,p*100)+'%"></i></span>','<span class="done">'+dur(Math.max(0,(c.until-NOW())/1e3))+' left</span>')}).join('')||'<p class="hint">No contract in progress. Accept an offer below.</p>';
+    const mins=x=>{const m=Math.max(1,Math.round(x/60));return m+' minute'+(m>1?'s':'')};
+    set($('offerTxt'),(S.offers.length<3?'A new offer arrives every 90 seconds, up to three.':'Three offers waiting. Accepting one makes room for the next.')+' Targets are set from your income when you accept.');
+    paint('offList','o'+S.offers.map(o=>o.hard+'.'+o.reward).join()+(S.active.length<cSlots())+S.notation,()=>S.offers.map((o,j)=>item(o.k==='units'?B[o.i].ic:'deal',(o.k==='units'?B[o.i].n+' expansion':'Revenue target')+': +'+num(Math.round(o.reward*repGain()))+' reputation',(o.k==='units'?'Buy '+B[o.i].n+' units worth about ':'Earn about ')+mins(o.hard*o.dur)+' of your income, within '+mins(o.dur),btn(`data-acc="${j}"`,'Accept',S.active.length>=cSlots()))).join(''));
   }
   if(view==='ipo'){
     set($('iGain'),'+'+num(sg));set($('iHave'),num(S.shares));set($('iBonus'),'×'+num(1+S.shares));
@@ -614,9 +617,12 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.auto;if(k){S[k]=e.target.checked;lists()}});
 $('autoSellX').onchange=e=>{const v=+e.target.value;if(v>0)S.autoSellX=Math.min(1000,v)};
+// patent upgrades under 1% of the patents held when the button is pressed
+const cheapPU=()=>{const lim=held()*.01;return PU.filter(p=>!PUS.has(p.id)&&p.cost<lim).sort((a,b)=>a.cost-b.cost)};
+$('buyCheapPU').onclick=()=>{let n=0;for(const p of cheapPU())if(buyPU(p))n++;if(n){toast('Bought '+n+' patent upgrade'+(n>1?'s':''));sound('up')}lists()};
 $('buyAllUp').onclick=()=>{const n=buyAllUp();if(n){toast('Bought '+n+' upgrade'+(n>1?'s':''));sound('up')}lists()};
 $('rack').onclick=()=>{if(buyRack()){toast('Rack '+S.racks+' installed: one more core to assign');sound('up')}lists()};
-$('sell').onclick=()=>{const c=claim();if(c<1)return;modal('Sell the company?','You file '+num(c)+' patents and restart with one help desk.\nResets: cash, businesses, sysadmins, upgrades.\nKeeps: patents, patent upgrades, research, reputation, contracts, shares, racks.','Sell and restart',()=>{sell();sound('sell');toast('Company sold. '+num(c)+' patents filed.');show('biz')})};
+$('sell').onclick=()=>{const c=claim();if(c<1)return;modal('Sell the company?','You file '+num(c)+' patents and restart with one help desk.\nResets: cash, businesses, sysadmins, upgrades.\nKeeps: patents, patent upgrades, research, reputation, contracts, shares, racks.','Sell and restart',()=>{sell();sound('sell');toast('Company sold. '+num(c)+' patents filed.');lists()})};
 $('ipo').onclick=()=>{const g=sharesFor(S.patents);if(g<1)return;modal('Take the company public?','You gain '+num(g)+' shares.\nResets: everything a sale resets, plus patents, patent upgrades and the R&D lab'+(perk(700)||sl('keeprd')?' (some research is kept by your perks)':'')+'.\nKeeps: shares, reputation, racks, AI models, achievements.','Ring the bell',()=>{ipo();sound('ipo');toast('IPO complete: '+num(g)+' shares issued.');show('biz')})};
 $('singBtn').onclick=()=>{const g=sigmaFor();if(g<1)return;modal('Trigger the Singularity?','You gain '+num(g)+' singularity points.\nResets: almost everything, including shares, reputation, racks and research.\nKeeps: achievements, AI model levels, singularity points and upgrades, stats.','Begin again',()=>{singularity();sound('sing');toast('Singularity reached. '+num(g)+' points.');show('biz')})};
 $('notation').onchange=e=>{S.notation=e.target.value;for(const k in lk)delete lk[k]};
