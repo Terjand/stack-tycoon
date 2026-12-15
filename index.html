@@ -493,7 +493,7 @@ HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
 $('ver').textContent='v'+VERSION;
 // light mode: a joke, nothing changes
-$('lightBtn').onclick=()=>modal('Light-mode? lol','','OK',null,false);
+$('lightBtn').onclick=()=>{S.lol++;modal('Light-mode? lol','','OK',null,false);checkAch()};
 // page descriptions move into a ? next to their heading; the text stays live (some change during play)
 for(const p of document.querySelectorAll('p.lead')){
   const h=p.previousElementSibling;if(!h||h.tagName!=='H2')continue;
@@ -713,7 +713,7 @@ function lists(){
     if(achView==='yes'){
       // in the order they were unlocked; the time is known for ones unlocked from 1.5.6 on
       paint('achList','y'+S.ach.length+S.notation+Math.floor(NOW()/6e4),()=>S.ach.map(id=>A.find(a=>a.id===id)).filter(Boolean).map(a=>`<div class="yes"><h3>${a.n}</h3><p>${d(a)}</p>${S.achT[a.id]?`<p class="when">${ago(S.achT[a.id])}</p>`:''}</div>`).join('')||'<p class="hint">No achievements yet.</p>');
-    }else paint('achList','n'+S.ach.length+S.notation,()=>A.filter(a=>!ACHS.has(a.id)).map(a=>`<div class="no"><h3>${a.n}</h3><p>${d(a)}</p></div>`).join('')||'<p class="hint">Every achievement unlocked.</p>');
+    }else paint('achList','n'+S.ach.length+S.notation,()=>A.filter(a=>!ACHS.has(a.id)).map(a=>a.hidden?`<div class="no"><h3>???</h3><p>Hidden achievement</p></div>`:`<div class="no"><h3>${a.n}</h3><p>${d(a)}</p></div>`).join('')||'<p class="hint">Every achievement unlocked.</p>');
   }
   if(view==='st'){
     const st=[['Version',VERSION],['Cash',money(S.cash)],['Earned this run',money(S.life)],['Earned this era',money(S.cyc)],['Earned all time',money(S.total)],['Income per second',money(ips())+'/s'],['This run',dur((NOW()-S.start)/1e3)],['Playing since',new Date(S.first).toLocaleDateString()],['Companies sold',intf(S.runs)],['Patents held',num(held())],['Research points',num(S.rp)],['R&D projects',S.rd.length+' / '+RD.length],['Reputation',num(S.rep)],['Contracts delivered',intf(S.cDone)+' ('+intf(S.cFail)+' missed)'],['Times gone public',intf(S.ipos)],['Shares held',num(S.shares)],['Racks',intf(S.racks)],['AI model levels',intf(sum(S.ml))],['Singularities',intf(S.sing)],['Singularity points earned',num(S.sigmaTot)],['Jobs clicked',intf(S.clicks)],['Bugs patched',intf(S.bugs)],['Market events caught',intf(S.events)],['Upgrades owned',S.up.length+' / '+UP.length],['Achievements',S.ach.length+' / '+A.length]];

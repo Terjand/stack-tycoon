@@ -214,6 +214,7 @@ const DEF = () => ({
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
   ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
   msT: {}, achT: {}, // when milestones (this run) and achievements were reached
+  lol: 0, // times the light-mode button was pressed
   clk: 0, // 1 once the game clock has been checked against a server
 });
 let S = DEF();
@@ -447,6 +448,8 @@ ad('mall', 'Fully staffed', 'Hire all ten sysadmins in one run', () => S.mgr.eve
 [[1, 'First rack'], [5, 'Server room'], [10, 'Hyperscaler'], [20, 'Matrioshka cluster']].forEach(([x, n], k) => ad('x' + k, n, 'Own ' + x + ' rack' + (x > 1 ? 's' : ''), () => S.racks >= x));
 [[1, 'Hello, world'], [10, 'Fine-tuned'], [40, 'Foundation model'], [100, 'Superintelligence']].forEach(([x, n], k) => ad('m' + k, n, 'Reach ' + x + ' total AI model level' + (x > 1 ? 's' : ''), () => Object.values(S.ml).reduce((a, b) => a + b, 0) >= x));
 [[1, 'Singularity'], [5, 'Recurring singularity'], [25, 'Time is a flat circle']].forEach(([x, n], k) => ad('z' + k, n, 'Reach the Singularity ' + (x > 1 ? x + ' times' : 'once'), () => S.sing >= x));
+// hidden achievements: shown as ??? until unlocked
+A.push({ id: 'h_light', n: 'Flashbang', d: 'Tried to turn on light mode', f: () => S.lol > 0, hidden: true });
 
 // ---------- earning and time ----------
 function earn(x) {
@@ -652,7 +655,7 @@ function tick() {
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };
