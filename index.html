@@ -142,6 +142,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 #upd[hidden]{display:none}
 #upd span{color:#c3cad0}
 #upd b{color:#fff}
+#upd i{font-style:normal}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.biz{grid-template-columns:74px minmax(0,1fr)}.ico{width:74px;height:74px}.ico svg{width:50px;height:50px}.item{grid-template-columns:40px minmax(0,1fr)}.item>:last-child{grid-column:1/-1}.item .mini{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -161,7 +162,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div id="next"><span>Next system:</span><b id="nextN"></b><span id="nextR"></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
     <button id="bug" hidden>Bug report incoming: patch it</button>
-    <div id="upd" hidden><span>Version <b id="updV"></b> is downloaded and ready.</span><button class="btn" id="updBtn">Restart and update</button></div>
+    <div id="upd" hidden><span>Version <b id="updV"></b> <i id="updT">is downloaded and ready.</i></span><button class="btn" id="updBtn">Restart and update</button></div>
   </div>
 </header>
 <nav><div class="wrap tabs" role="tablist" id="tabs"></div></nav>
@@ -617,7 +618,7 @@ function start(hot){
   renderMode();show('biz');
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();return S});
   // desktop app only: a new version has downloaded
-  window.desktop?.onUpdate(info=>{$('updV').textContent=String(info.version);$('upd').hidden=false;toast('Update '+info.version+' is ready');sound('unlock')});
+  window.desktop?.onUpdate(info=>{$('updV').textContent=String(info.version);$('updT').textContent=info.manual?'is available.':'is downloaded and ready.';$('updBtn').textContent=info.manual?'Download':'Restart and update';$('upd').hidden=false;toast('Update '+info.version+(info.manual?' is available':' is ready'));sound('unlock')});
   $('updBtn').onclick=()=>{save();window.desktop?.restart()};
   setInterval(()=>{tick();bugs();lists()},250);
   setInterval(save,8000);

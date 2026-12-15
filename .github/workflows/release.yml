@@ -1,4 +1,4 @@
-# Builds the Windows installer and Linux AppImage on GitHub's machines whenever
+# Builds the Windows installer, Mac apps and Linux AppImage on GitHub's machines whenever
 # a version tag (like v1.2.0) is pushed, then publishes them as a release.
 # The latest*.yml files are what the in-game updater reads.
 name: Release
@@ -6,6 +6,7 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:   # test build from the Actions tab; publishes nothing
 
 permissions:
   contents: write
@@ -14,7 +15,7 @@ jobs:
   build:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +25,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}
@@ -32,10 +35,14 @@ jobs:
             dist/*.exe
             dist/*.exe.blockmap
             dist/*.AppImage
+            dist/*.dmg
+            dist/*.zip
+            dist/*.zip.blockmap
             dist/latest*.yml
 
   release:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

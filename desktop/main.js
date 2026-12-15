@@ -70,8 +70,14 @@ function buildMenu() {
 // the game, with no clicks. Offline or on error, the game just starts.
 // While playing, new versions download in the background and the game offers a
 // restart (they also install silently when the game is closed).
+// macOS only lets apps signed with an Apple Developer certificate replace
+// themselves, so the unsigned Mac build only checks: the game then offers a
+// Download button that opens the release page.
+const MANUAL = process.platform === 'darwin';
+const RELEASES = 'https://github.com/Terjand/stack-tycoon/releases/latest';
 let pendingUpdate = null, splash = null, gameStarted = false;
 const updatesSupported = () => app.isPackaged && !(process.platform === 'linux' && !process.env.APPIMAGE);
+const offerManual = version => { pendingUpdate = { version, manual: true }; if (win) win.webContents.send('update', pendingUpdate); };
 
 function showSplash() {
   splash = new BrowserWindow({
@@ -98,8 +104,8 @@ function startGame() {
 function launch() {
   if (!updatesSupported()) { createWindow(); gameStarted = true; return; }
   const t0 = Date.now();
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = !MANUAL;
+  autoUpdater.autoInstallOnAppQuit = !MANUAL;
   autoUpdater.on('error', e => {
     console.error('Update check failed:', e && e.message);
     if (!gameStarted) { splashState({ state: 'offline' }); setTimeout(startGame, 1200); }
@@ -108,6 +114,7 @@ function launch() {
   let skipAt = 0, version = '';
   autoUpdater.on('update-available', info => {
     version = info.version;
+    if (MANUAL) { if (!gameStarted) startGame(); offerManual(version); return; }
     skipAt = Date.now() + 4000;                     // offer "Play now" if it takes a while
     if (!gameStarted) splashState({ state: 'downloading', version, percent: 0 });
   });
@@ -131,7 +138,11 @@ function launch() {
   setInterval(check, 4 * 3600e3);
 }
 // Silent install, then the game starts again by itself.
-ipcMain.on('update-restart', () => { if (pendingUpdate) autoUpdater.quitAndInstall(true, true); });
+ipcMain.on('update-restart', () => {
+  if (!pendingUpdate) return;
+  if (pendingUpdate.manual) shell.openExternal(RELEASES);
+  else autoUpdater.quitAndInstall(true, true);
+});
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
