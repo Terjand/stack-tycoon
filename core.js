@@ -49,12 +49,14 @@ const UPN = [
   ['Error correction', 'Dilution fridge', 'Qubit stacking', 'Cryo-CMOS', 'Photon links', 'Logical qubits'],
   ['Laser links', 'Reusable launches', 'Phased arrays', 'Ground stations', 'Orbit shells', 'Debris tracking']];
 const ALLN = ['Agile standups', 'Continuous integration', 'Infrastructure as code', 'Observability stack', 'Platform team', 'Chaos engineering', 'Internal dev portal', 'Remote-first office'];
+const UP_EXP = .8, UP_DIV = 20; // upgrade prices follow the business price (and the ladder starts lower)
 const UP = [];
 for (let r = 0; ; r++) {
   const base = 2.5e5 * 10 ** (r * 4);
   if (base > CAP) break;
   B.forEach((b, i) => {
-    const c = base * 10 ** (i * .32);
+    // scales with the business's own price, so a late business's upgrades are never cheaper than the business itself
+    const c = base / UP_DIV * (b.b / B[0].b) ** UP_EXP;
     if (c <= CAP) UP.push({ id: 'u' + r + '_' + i, b: i, m: 3, cost: c, name: UPN[i][r % 6] + rn(Math.floor(r / 6) + 1), d: b.n + ' profit ×3' });
   });
   const ca = base * 10 ** 3.6;

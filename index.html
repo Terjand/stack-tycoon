@@ -71,7 +71,13 @@ main{padding-block:20px 48px}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);width:0}
 .bar i.fast{width:100%!important;background:repeating-linear-gradient(-45deg,var(--ink) 0 10px,color-mix(in srgb,var(--ink) 80%,var(--tile)) 10px 20px)}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:14px;color:#fff;mix-blend-mode:difference}
-.r2{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:8px}
+.r2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-bottom:8px;min-height:22px}
+.sa{position:relative;outline:none}
+.sa[hidden],.sa [hidden]{display:none}
+.hire{font:600 12px/1 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.hire:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.hire:disabled{opacity:.45;cursor:default}
+.sa[data-tip]:hover::after,.sa[data-tip]:focus-within::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 8px);z-index:20;width:max-content;max-width:240px;white-space:pre-line;text-align:left;background:#0b0d0f;color:#f2f4f6;border:1px solid #30363c;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px #0006;pointer-events:none}
 .buy{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--red);color:#fff;border-radius:9px;padding:9px 12px;min-height:44px;font-weight:600}
 .buy b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .buy:disabled,.btn:disabled{background:var(--tile);color:var(--mute);cursor:default}
@@ -170,7 +176,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   <section id="v-biz">
     <div class="bar-top">
       <div class="seg" id="mode"></div>
-      <span class="hint">Click an icon to run a job. Hire sysadmins to keep them running.</span>
+      <span class="hint">Click an icon to run a job, or automate it with a sysadmin.</span>
     </div>
     <div class="grid" id="grid"></div>
   </section>
@@ -182,10 +188,6 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="list" id="upList"></div>
   </section>
 
-  <section id="v-mgr" hidden>
-    <h2>Sysadmins</h2>
-    <p class="lead">Each sysadmin keeps one business running on its own, even while the game is closed.</p>
-    <div class="list" id="mgrList"></div>
   </section>
 
   <section id="v-pat" hidden>
@@ -377,7 +379,7 @@ let view='biz';
 HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 
 // ---------- tabs ----------
-const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['mgr','Sysadmins',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
+const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
 $('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false">${l}<i id="n-${v}"></i></button>`).join('');
 const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity'};
 function tabs(){
@@ -410,9 +412,9 @@ $('grid').innerHTML=B.map((b,i)=>`<article class="biz" id="b${i}">
 <button class="ico" data-run="${i}" id="ic${i}" aria-label="Run ${b.n} job">${svg(b.ic)}<span class="lvl" id="o${i}">0</span></button>
 <div><div class="r1"><h3>${b.n}</h3><span class="ms" id="m${i}"></span></div>
 <div class="bar"><i id="f${i}"></i><span id="p${i}"></span></div>
-<div class="r2"><span id="t${i}"></span><span id="g${i}"></span></div>
+<div class="r2"><span id="t${i}"></span><span class="sa" id="g${i}" tabindex="-1"><button class="hire" data-mgr="${i}" id="h${i}">Automate</button><span class="auto" id="ga${i}">Automated</span></span></div>
 <button class="buy" data-buy="${i}" id="y${i}"><span id="yq${i}"></span><b id="yc${i}"></b></button></div></article>`).join('');
-const E=B.map((_,i)=>({card:$('b'+i),ic:$('ic'+i),o:$('o'+i),m:$('m'+i),f:$('f'+i),p:$('p'+i),t:$('t'+i),g:$('g'+i),y:$('y'+i),yq:$('yq'+i),yc:$('yc'+i)}));
+const E=B.map((_,i)=>({card:$('b'+i),ic:$('ic'+i),o:$('o'+i),m:$('m'+i),f:$('f'+i),p:$('p'+i),t:$('t'+i),g:$('g'+i),h:$('h'+i),ga:$('ga'+i),y:$('y'+i),yq:$('yq'+i),yc:$('yc'+i)}));
 
 function frame(){
   set($('cash'),money(S.cash));
@@ -436,7 +438,10 @@ function frame(){
     if(!fast)e.f.style.width=(on?Math.min(100,S.prog[i]/t*100):0)+'%';
     set(e.p,on?(fast?money(pay(i)/t)+'/s':money(pay(i))):'Locked');
     set(e.t,fast?'Nonstop':on&&(S.mgr[i]||S.run[i])?dur(Math.max(0,t-S.prog[i]))+' left':dur(t)+' per job');
-    set(e.g,S.mgr[i]?'Automated':on?'Manual':'');
+    const sa=on?S.mgr[i]?2:1:0;
+    e.g.hidden=!sa;e.h.hidden=sa!==1;e.ga.hidden=sa!==2;
+    if(sa===1){e.h.disabled=B[i].mc>S.cash;e.g.dataset.tip='Hire '+B[i].mn+' · '+money(B[i].mc)+'\nRuns '+B[i].n+' jobs nonstop, even while the game is closed.'}
+    else if(sa===2)e.g.dataset.tip=B[i].mn+' keeps '+B[i].n+' running.';
     e.ic.classList.toggle('idle',on&&!S.mgr[i]&&!S.run[i]&&S.total<5e5);
     const k=qty(i),c=cost(i,k);
     e.y.disabled=c>S.cash;
@@ -454,8 +459,6 @@ function lists(){
   tabs();
   const nU=UP.filter(u=>!UPS.has(u.id)&&u.cost<=S.cash).length;
   set($('n-up'),nU?String(nU):'');
-  const nM=B.filter((b,i)=>!S.mgr[i]&&S.owned[i]&&b.mc<=S.cash).length;
-  set($('n-mgr'),nM?String(nM):'');
   const cl=claim();
   set($('n-pat'),cl>=Math.max(10,held())?'+'+num(cl):'');
   const nR=RD.filter(r=>rdAvail(r)&&r.cost<=S.rp).length;
@@ -471,7 +474,6 @@ function lists(){
     const ups=UP.filter(u=>!UPS.has(u.id)).slice(0,14);
     paint('upList','u'+ups.map(u=>u.id+(u.cost<=S.cash)).join()+S.notation,()=>ups.map(u=>item(u.b>=0?B[u.b].ic:u.b===-1?'host':'shield',u.name,u.d,btn(`data-up="${u.id}"`,money(u.cost),u.cost>S.cash))).join('')||'<p class="lead">Every upgrade bought.</p>');
   }
-  if(view==='mgr')paint('mgrList','m'+B.map((b,i)=>S.mgr[i]+'.'+(b.mc<=S.cash)).join()+S.notation,()=>B.map((b,i)=>item(b.ic,b.mn,'Runs '+b.n+' jobs nonstop',S.mgr[i]?'<span class="done">Hired</span>':btn(`data-mgr="${i}"`,money(b.mc),b.mc>S.cash))).join(''));
   if(view==='pat'){
     set($('pClaim'),'+'+num(cl));set($('pHave'),num(held()));set($('pBonus'),pctTxt(pb()));
     const h=held(),per=(patentBonus(h+1)/patentBonus(h)-1)*100;
