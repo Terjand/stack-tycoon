@@ -410,6 +410,7 @@ const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', '
 function num(n) {
   if (!isFinite(n)) return '∞';
   if (n < 1e3) return n < 100 && n % 1 ? n.toFixed(n < 10 ? 2 : 1) : Math.floor(n).toString();
+  if (n < 1e6 && S.notation !== 'sci') return Math.floor(n).toLocaleString('en-US'); // whole numbers below a million
   const e = Math.floor(Math.log10(n) / 3);
   if (S.notation === 'sci' || e >= SUF.length) { const x = n.toExponential(2).split('e'); return x[0] + 'e' + (+x[1]); }
   return (n / 10 ** (e * 3)).toFixed(2) + ' ' + SUF[e];
