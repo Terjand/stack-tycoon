@@ -846,7 +846,20 @@ function catchUp(from,to){
 // ---------- overclock button ----------
 // +0.01% profit per click up to +10%; one second after the last click it drains fast.
 // It hops to a random spot every 5th click, and counts at most 15 clicks a second.
-let ocLast=0,ocN=0,ocTs=[];
+// Clicking faster than a person can (over 16 presses a second, or a machine-steady rhythm)
+// resets it to 0 and locks it for 5 seconds. Presses that miss the button count for this too.
+let ocLast=0,ocN=0,ocTs=[],ocPress=[],ocLock=0;
+const OC_MAX_RATE=16,OC_LOCK=5000;
+$('ocZone').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;const t=performance.now();
+  ocPress=ocPress.filter(x=>t-x<3000);ocPress.push(t);
+  const recent=ocPress.filter(x=>t-x<1000).length;
+  // the last 12 gaps between presses: a person always wobbles by more than a few ms
+  const g=ocPress.slice(-13).map((x,i,a)=>i?x-a[i-1]:0).slice(1);
+  const mean=g.reduce((a,b)=>a+b,0)/(g.length||1),sd=Math.sqrt(g.reduce((a,b)=>a+(b-mean)**2,0)/(g.length||1));
+  if(recent>OC_MAX_RATE||(g.length>=12&&mean<250&&sd<3)){
+    if(t>ocLock)toast('Overclock reset: that was faster than any human can click');
+    TAP=0;ocLock=t+OC_LOCK;ocPress=[];ocTs=[]}
+});
 function ocHop(){const z=$('ocZone'),b=$('ocBtn'),W=z.clientWidth-b.offsetWidth,H=z.clientHeight-b.offsetHeight;
   // always far enough that the old spot is no longer on the button
   const x0=b.offsetLeft,y0=b.offsetTop,bw=b.offsetWidth/2+6,bh=b.offsetHeight/2+6;let x,y,k=0;
@@ -856,11 +869,12 @@ function ocHop(){const z=$('ocZone'),b=$('ocBtn'),W=z.clientWidth-b.offsetWidth,
 $('ocBtn').addEventListener('mousedown',e=>e.preventDefault()); // clicking never focuses it
 $('ocBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.preventDefault()});
 $('ocBtn').addEventListener('click',e=>{if(!e.isTrusted||e.detail===0||!['mouse','touch','pen'].includes(e.pointerType))return;const t=performance.now();
+  if(t<ocLock)return;
   ocTs=ocTs.filter(x=>t-x<1000);if(ocTs.length>=15)return;ocTs.push(t);
   TAP=Math.min(.1,TAP+1e-4);ocLast=t;if(++ocN%5===0)ocHop()});
 function ocTick(t,dt){
   if(TAP>0&&t-ocLast>1000){TAP*=Math.exp(-dt/1.2);if(TAP<2e-5)TAP=0}
-  set($('ocPct'),'+'+(TAP*100).toFixed(2)+'%');$('ocBar').style.width=TAP/.1*100+'%'}
+  set($('ocPct'),t<ocLock?'Locked':'+'+(TAP*100).toFixed(2)+'%');$('ocBar').style.width=TAP/.1*100+'%'}
 
 let lastT=performance.now();
 // time the page was not drawn (hidden, asleep) is left for verify() to pay out
