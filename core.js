@@ -69,7 +69,7 @@ const UPI = Object.fromEntries(UP.map(u => [u.id, u]));
 
 // ---------- tuning knobs (the simulator overrides these to compare) ----------
 const T = {
-  pBase: 9e10, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
+  pBase: 1.7e11, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
   pBonus: .5,                      // profit bonus = 1 + strength * patents ^ pBonus
   puAll: 400, puAllStep: 1.6,      // patent upgrade "all profit ×3" costs
   puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
@@ -373,10 +373,11 @@ function updMarket() {
   }
   curPhase = k;
   if (k < 0) { DM.fill(1); return; }
-  const m = MARKET[k], w = Math.min(1, (L - MARKET[0].L) / 2);   // eases in over the first two orders
+  // whole orders of magnitude only, so a business's pay holds still between them instead of drifting every tick
+  const Lq = Math.floor(L), m = MARKET[k], w = Math.min(1, (Lq - MARKET[0].L) / 2);   // eases in over the first two orders
   for (let i = 0; i < N; i++) {
     const r = i === m.lead ? 0 : (m.rel.find(x => x[0] === i) || [0, MKT_OFF])[1];
-    DM[i] = 10 ** (w * (natAt(i, L) + r + MKT_NORM));
+    DM[i] = 10 ** (w * (natAt(i, Lq) + r + MKT_NORM));
   }
 }
 const inDemand = i => curPhase < 0 ? 0 : MARKET[curPhase].lead === i ? 2 : MARKET[curPhase].rel.some(x => x[0] === i) ? 1 : 0;
