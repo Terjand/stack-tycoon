@@ -17,7 +17,9 @@ jobs:
   build:
     strategy:
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # Mac paused: GitHub's Mac machines kept failing to start. To bring it back, add
+        # macos-latest here (or add Mac files to a release with mac-release.yml).
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 30
@@ -72,7 +74,6 @@ jobs:
           ls -la out
           for f in latest.yml latest-linux.yml; do [ -f "out/$f" ] || { echo "missing $f: the Windows or Linux build failed"; exit 1; }; done
           if [ ! -f out/latest-mac.yml ]; then
-            echo "::warning::No Mac build this time. Add it later: gh workflow run mac-release.yml -f tag=$GITHUB_REF_NAME"
-            printf '\n_The Mac version of this release follows shortly._\n' >> "$notes" 2>/dev/null || true
+            echo "::notice::No Mac build in this release. Add one later with: gh workflow run mac-release.yml -f tag=$GITHUB_REF_NAME"
           fi
           gh release create "$GITHUB_REF_NAME" out/* --title "Stack Tycoon ${GITHUB_REF_NAME#v}" "${args[@]}"
