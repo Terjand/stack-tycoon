@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.5'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.6'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {} };
@@ -213,6 +213,7 @@ const DEF = () => ({
   rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
   ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
+  msT: {}, achT: {}, // when milestones (this run) and achievements were reached
   clk: 0, // 1 once the game clock has been checked against a server
 });
 let S = DEF();
@@ -503,6 +504,9 @@ function buyN(i, k, quiet) {
   if (k < 1 || c > S.cash) return false;
   const before = S.owned[i], mnBefore = Math.min(...S.owned);
   S.cash -= c; S.owned[i] += k;
+  // when each milestone was reached this run, for the Reached list
+  for (const t of MS) if (before < t && S.owned[i] >= t) S.msT[i + ':' + t] = NOW();
+  { const mn = Math.min(...S.owned); for (const t of ALLMS) if (mnBefore < t && mn >= t) S.msT['all:' + t] = NOW(); }
   if (quiet) return true;
   recalc();
   {
@@ -631,7 +635,7 @@ function events() {
 // ---------- achievements ----------
 function checkAch() {
   let n = 0;
-  for (const a of A) if (!ACHS.has(a.id) && a.f()) { ACHS.add(a.id); S.ach.push(a.id); n++; HOOK.toast('Achievement: ' + a.n + ' (+2% profit)'); }
+  for (const a of A) if (!ACHS.has(a.id) && a.f()) { ACHS.add(a.id); S.ach.push(a.id); S.achT[a.id] = NOW(); n++; HOOK.toast('Achievement: ' + a.n + ' (+2% profit)'); }
   if (n) { recalc(); HOOK.snd('ach'); }
 }
 
@@ -646,7 +650,7 @@ function tick() {
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };

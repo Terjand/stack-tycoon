@@ -97,6 +97,9 @@ main{padding-block:20px 48px}
 .seg button{padding:8px 12px;min-height:40px;border-radius:7px;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hint{color:var(--mute);font-size:14px}
+.seg.pick{display:inline-flex;margin:0 0 14px}
+.seg.pick span{color:var(--mute);font-weight:500;margin-left:4px}
+.seg.pick button[aria-pressed=true] span{color:inherit;opacity:.7}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .biz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}
 .biz.hot{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
@@ -171,7 +174,8 @@ h2.s{font-size:24px;margin-top:8px}
 .ach div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .ach h3{font-size:15px}
 .ach p{margin:2px 0 0;color:var(--mute);font-size:13px}
-.ach .no{opacity:.45;background:transparent}
+.ach .no{opacity:.6;background:transparent}
+.ach .when{font-size:12px;margin-top:6px}
 .ach .yes{border-color:var(--ink)}
 .ach .yes h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
 .wl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center}
@@ -380,12 +384,14 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   <section id="v-ms" hidden>
     <h2>Milestones</h2>
     <p class="lead">Owning 25, 50, 100, 200, 300 and 400 of a business doubles its speed each time. From 500 on, every 100 more triples its profit; from 1,750, every 250 multiplies it by 5; from 5,500, every 500 by 7. Owning the same count of every business doubles all profit.</p>
+    <div class="seg pick" id="msPick"><button data-msv="next" aria-pressed="true">Next milestones</button><button data-msv="got" aria-pressed="false">Reached this run <span id="msN"></span></button></div>
     <div class="list" id="msList"></div>
   </section>
 
   <section id="v-ach" hidden>
     <h2>Achievements</h2>
     <p class="lead" id="achTxt"></p>
+    <div class="seg pick" id="achPick"><button data-achv="no" aria-pressed="true">Locked <span id="achNo"></span></button><button data-achv="yes" aria-pressed="false">Unlocked <span id="achYes"></span></button></div>
     <div class="ach" id="achList"></div>
   </section>
 
@@ -664,16 +670,32 @@ function lists(){
     paint('suList','s'+JSON.stringify(S.su)+S.sigma,()=>SU.map(u=>{const l=sl(u.id),mx=l>=u.max,c=u.cost(l);return item('quantum',u.n+(u.max>1?' · level '+l:''),u.d,mx?'<span class="done">'+(u.max>1?'Maxed':'Owned')+'</span>':btn(`data-su="${u.id}"`,num(c)+' point'+(c===1?'':'s'),c>S.sigma))}).join(''));
   }
   if(view==='ms'){
-    const mn=Math.min(...S.owned),na=ALLMS.find(t=>t>mn);
-    const rows=B.map((b,i)=>{const o=S.owned[i],nx=MS.find(t=>t>o),pv=[...MS].reverse().find(t=>t<=o)||0;
-      return item(b.ic,b.n+': '+(nx?intf(o)+' / '+intf(nx):'complete'),(nx?'Next: '+msReward(nx):'Every milestone reached')+' · speed ×'+num(SP[i])+', profit ×'+num(MU[i])+'<span class="prog" style="display:block"><i style="width:'+(nx?Math.min(100,(o-pv)/(nx-pv)*100):100)+'%"></i></span>','<span></span>')});
-    rows.unshift(item('dc','Every business: '+(na?intf(mn)+' / '+intf(na):'complete'),(na?'Own '+intf(na)+' of each for all profit ×2':'All shared milestones reached')+'<span class="prog" style="display:block"><i style="width:'+(na?Math.min(100,mn/na*100):100)+'%"></i></span>','<span></span>'));
-    paint('msList',rows.join(''),()=>rows.join(''));
+    const mn=Math.min(...S.owned);
+    // reached this run, oldest first (ones from before 1.5.6 or from a starting perk have no time and come first)
+    const got=[];
+    B.forEach((b,i)=>{for(const t of MS)if(S.owned[i]>=t)got.push({ic:b.ic,n:b.n+': '+intf(t)+' owned',d:msReward(t).replace(/^./,c=>c.toUpperCase()),at:S.msT[i+':'+t]||0,o:t})});
+    for(const t of ALLMS)if(mn>=t)got.push({ic:'dc',n:'Every business: '+intf(t)+' owned',d:'All profit ×2',at:S.msT['all:'+t]||0,o:t});
+    got.sort((x,y)=>x.at-y.at||x.o-y.o);
+    set($('msN'),'('+got.length+')');
+    if(msView==='got'){
+      const k='g'+got.length+S.notation+Math.floor(NOW()/6e4);
+      paint('msList',k,()=>got.map(g=>item(g.ic,g.n,g.d,'<span class="done">'+(g.at?ago(g.at):'')+'</span>')).join('')||'<p class="hint">No milestones reached yet this run.</p>');
+    }else{
+      const na=ALLMS.find(t=>t>mn);
+      const rows=B.map((b,i)=>{const o=S.owned[i],nx=MS.find(t=>t>o),pv=[...MS].reverse().find(t=>t<=o)||0;
+        return item(b.ic,b.n+': '+(nx?intf(o)+' / '+intf(nx):'complete'),(nx?'Next: '+msReward(nx):'Every milestone reached')+' · speed ×'+num(SP[i])+', profit ×'+num(MU[i])+'<span class="prog" style="display:block"><i style="width:'+(nx?Math.min(100,(o-pv)/(nx-pv)*100):100)+'%"></i></span>','<span></span>')});
+      rows.unshift(item('dc','Every business: '+(na?intf(mn)+' / '+intf(na):'complete'),(na?'Own '+intf(na)+' of each for all profit ×2':'All shared milestones reached')+'<span class="prog" style="display:block"><i style="width:'+(na?Math.min(100,mn/na*100):100)+'%"></i></span>','<span></span>'));
+      paint('msList','n'+rows.join(''),()=>rows.join(''));
+    }
   }
   if(view==='ach'){
-    paint('achList','a'+S.ach.length+S.notation,()=>{
-      set($('achTxt'),S.ach.length+' of '+A.length+' unlocked. Each one adds +2% to all profit (now +'+S.ach.length*2+'%).');
-      return A.map(a=>`<div class="${ACHS.has(a.id)?'yes':'no'}"><h3>${a.n}</h3><p>${typeof a.d==='function'?a.d():a.d}</p></div>`).join('')});
+    set($('achTxt'),S.ach.length+' of '+A.length+' unlocked. Each one adds +2% to all profit (now +'+S.ach.length*2+'%).');
+    set($('achNo'),'('+(A.length-S.ach.length)+')');set($('achYes'),'('+S.ach.length+')');
+    const d=a=>typeof a.d==='function'?a.d():a.d;
+    if(achView==='yes'){
+      // in the order they were unlocked; the time is known for ones unlocked from 1.5.6 on
+      paint('achList','y'+S.ach.length+S.notation+Math.floor(NOW()/6e4),()=>S.ach.map(id=>A.find(a=>a.id===id)).filter(Boolean).map(a=>`<div class="yes"><h3>${a.n}</h3><p>${d(a)}</p>${S.achT[a.id]?`<p class="when">${ago(S.achT[a.id])}</p>`:''}</div>`).join('')||'<p class="hint">No achievements yet.</p>');
+    }else paint('achList','n'+S.ach.length+S.notation,()=>A.filter(a=>!ACHS.has(a.id)).map(a=>`<div class="no"><h3>${a.n}</h3><p>${d(a)}</p></div>`).join('')||'<p class="hint">Every achievement unlocked.</p>');
   }
   if(view==='st'){
     const st=[['Version',VERSION],['Cash',money(S.cash)],['Earned this run',money(S.life)],['Earned this era',money(S.cyc)],['Earned all time',money(S.total)],['Income per second',money(ips())+'/s'],['This run',dur((NOW()-S.start)/1e3)],['Playing since',new Date(S.first).toLocaleDateString()],['Companies sold',intf(S.runs)],['Patents held',num(held())],['Research points',num(S.rp)],['R&D projects',S.rd.length+' / '+RD.length],['Reputation',num(S.rep)],['Contracts delivered',intf(S.cDone)+' ('+intf(S.cFail)+' missed)'],['Times gone public',intf(S.ipos)],['Shares held',num(S.shares)],['Racks',intf(S.racks)],['AI model levels',intf(sum(S.ml))],['Singularities',intf(S.sing)],['Singularity points earned',num(S.sigmaTot)],['Jobs clicked',intf(S.clicks)],['Bugs patched',intf(S.bugs)],['Market events caught',intf(S.events)],['Upgrades owned',S.up.length+' / '+UP.length],['Achievements',S.ach.length+' / '+A.length]];
@@ -682,6 +704,9 @@ function lists(){
 }
 
 // ---------- input ----------
+let achView='no',msView='next';
+// "5 min ago", "3 h ago", or a date for older ones
+const ago=t=>{const s=(NOW()-t)/1e3;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':new Date(t).toLocaleDateString()};
 function runJob(i){if(S.owned[i]&&!S.run[i]&&!S.mgr[i]){S.run[i]=true;S.clicks++;sound('click')}}
 function buy(i){if(buyN(i,qty(i)))sound('buy')}
 document.addEventListener('pointerdown',makeAC,true);
@@ -691,6 +716,8 @@ document.addEventListener('click',e=>{
   else if(d.buy!==undefined)buy(+d.buy);
   else if(d.mode){S.mode=d.mode;renderMode()}
   else if(d.v)show(d.v);
+  else if(d.achv){achView=d.achv;for(const b of $('achPick').children)b.setAttribute('aria-pressed',b.dataset.achv===achView);delete lk.achList;lists()}
+  else if(d.msv){msView=d.msv;for(const b of $('msPick').children)b.setAttribute('aria-pressed',b.dataset.msv===msView);delete lk.msList;lists()}
   else if(d.up){if(buyUp(UPI[d.up])){toast(UPI[d.up].name+': '+UPI[d.up].d);sound('up')}lists()}
   else if(d.mgr!==undefined){const i=+d.mgr;if(hire(i)){toast(B[i].mn+' now runs '+B[i].n);sound('up')}lists()}
   else if(d.pu){const p=PUI[d.pu],h=held(),go=()=>{if(buyPU(p)){toast(p.name+': '+p.d);sound('up')}lists()};
