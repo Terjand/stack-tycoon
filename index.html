@@ -31,7 +31,6 @@ header{background:var(--top);color:#f2f4f6}
 .meter{border-top:1px solid #3a4148;padding-top:8px}
 .meter b{display:block;font-family:"Inter Tight";font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meter span{color:#a9b2ba;font-size:13px}
-.boost b{color:var(--red)}
 #next{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
 #next b{color:#fff;font-weight:600}
 #next[hidden]{display:none}
@@ -414,17 +413,15 @@ function frame(){
   set($('ips'),money(ips())+'/s');
   set($('pat'),num(held()));
   set($('patb'),pctTxt(pb()));
-  const bo=NOW()<S.boostUntil;
-  $('ips').parentNode.classList.toggle('boost',bo);
-  set($('cashsub'),bo?'Patch bonus: profit ×'+S.boostM+' for '+dur((S.boostUntil-NOW())/1e3):S.life<20?'Click the help desk headset to close your first ticket.':'Earned this run: '+money(S.life));
+  set($('cashsub'),S.life<20?'Click the help desk headset to close your first ticket.':'Earned this run: '+money(S.life));
   const eo=evOn();
   $('ev').hidden=!eo;
-  if(eo){const x=EV[S.ev.k];set($('evN'),x[2]);set($('evD'),x[3].replace(/×\d+$/,'×'+S.ev.m));set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
+  if(eo){const x=EV[S.ev.k];set($('evN'),x.n);set($('evD'),x.d);set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
   if(view!=='biz')return;
   for(let i=0;i<N;i++){
     const e=E[i],o=S.owned[i],t=cyc(i),on=o>0;
     e.card.classList.toggle('off',!on);
-    e.card.classList.toggle('hot',on&&evM(i)>1&&S.ev.b===i);
+    e.card.classList.toggle('hot',on&&evKind('biz')&&S.ev.b===i);
     set(e.o,intf(o));
     const nx=MS.find(x=>x>o);
     set(e.m,nx?'next at '+intf(nx):'all milestones');
@@ -578,11 +575,11 @@ $('wipe').onclick=()=>modal('Erase all progress?','Everything is deleted, includ
 // ---------- bug reports ----------
 let bugUntil=0;
 $('bug').onclick=()=>{$('bug').hidden=true;bugUntil=0;S.bugs++;sound('up');
-  if(Math.random()<.5||ips()===0){S.boostM=7;S.boostUntil=NOW()+45e3;toast('Patched! Profit ×7 for 45 seconds')}
-  else{const g=Math.max(ips()*120,S.cash*.1);earn(g);toast('Patched! Bounty paid: '+money(g))}};
+  const g=bugReward();earn(g);toast('Patched! Bounty paid: '+money(g)+' (20 minutes of income)')};
 function bugs(){
   const n=NOW();
   if(bugUntil&&n>bugUntil){$('bug').hidden=true;bugUntil=0}
+  if(bugUntil)set($('bug'),'Bug report incoming: patch it for '+money(bugReward()));
   if(!bugUntil&&n>S.nextBug&&S.life>50){bugUntil=n+15e3;$('bug').hidden=false;sound('bug');S.nextBug=n+(120+Math.random()*240)*1e3/(perk(20)?2:1)}
 }
 

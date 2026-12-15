@@ -67,7 +67,7 @@ const UPI = Object.fromEntries(UP.map(u => [u.id, u]));
 
 // ---------- tuning knobs (the simulator overrides these to compare) ----------
 const T = {
-  pBase: 6e11, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
+  pBase: 2.5e11, pK: 50, pExp: 1 / 3, // patents = pK * (eraEarnings / pBase) ^ pExp * multipliers
   pBonus: .5,                      // profit bonus = 1 + strength * patents ^ pBonus
   puAll: 400, puAllStep: 1.6,      // patent upgrade "all profit ×3" costs
   puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
@@ -133,7 +133,7 @@ const PERK = [
   [20, 'Bug triage bot', 'Bug reports show up twice as often'],
   [35, 'Auto-procurement', 'Upgrades buy themselves as soon as you can afford them'],
   [50, 'Franchise kit', 'Start every run with 25 of each of the first five businesses'],
-  [80, 'Hype machine', 'Market events last twice as long'],
+  [80, 'Hype machine', 'Market events last 50% longer'],
   [120, 'Full staff', 'Start every run with every sysadmin hired'],
   [200, 'Angel network', 'Patents gained ×2'],
   [400, 'Head start', 'Start every run with $1.00 T cash'],
@@ -161,7 +161,7 @@ const MD = [
   ['code', 'Code assistant', 'Research ×1.5 per level'],
   ['deal', 'Deal negotiator', 'Reputation ×1.3 per level; level 3 adds a contract slot'],
   ['draft', 'Patent drafter', 'Patents gained ×1.25 per level'],
-  ['trend', 'Trend forecaster', 'Market events 50% stronger per level, and more frequent'],
+  ['trend', 'Trend forecaster', 'Market events last 10% longer and arrive 10% sooner per level (up to double)'],
   ['auto', 'Ops autopilot', 'Every business 1.15× faster per level'],
   ['infra', 'Infra planner', 'Racks cost ÷10 per level'],
 ].map(a => ({ id: a[0], n: a[1], d: a[2] }));
@@ -179,7 +179,26 @@ const SU = [
 ].map(a => ({ id: a[0], n: a[1], d: a[2], cost: a[3], max: a[4] }));
 
 // ---------- market events ----------
-const EV = [[0, 10, 'Printer apocalypse', 'Every office printer jammed at once. Help desk profit ×10'], [1, 6, 'Rebrand season', 'Everyone wants a new website. Web agency profit ×6'], [2, 6, 'Viral app', 'Your client hit #1 on the charts. App studio profit ×6'], [3, 5, 'Holiday traffic spike', 'Shops scale up for the sales rush. Web hosting profit ×5'], [4, 5, 'Rival cloud outage', 'Customers are migrating to you. Cloud platform profit ×5'], [5, 8, 'Zero-day panic', 'A big vulnerability made the news. Security firm profit ×8'], [6, 5, 'Heat wave contracts', 'Competitors overheated. Data center profit ×5'], [7, 8, 'Hype cycle', 'Investors can\'t stop talking about AI. AI lab profit ×8'], [8, 6, 'Breakthrough paper', 'Your qubits made the cover. Quantum lab profit ×6'], [9, 5, 'Launch window', 'Clear skies over the pad. Satellite net profit ×5'], [-1, 3, 'Tech conference week', 'Deals everywhere. All profit ×3']];
+// kind: biz = one business ×2, all = all profit +25%, rp = research ×3,
+// rep = contract reputation ×2, cost = businesses 10% cheaper, rack = racks half price
+const EV = [
+  ['biz', 0, 'Printer apocalypse', 'Every office printer jammed at once. Help desk profit ×2'],
+  ['biz', 1, 'Rebrand season', 'Everyone wants a new website. Web agency profit ×2'],
+  ['biz', 2, 'Viral app', 'Your client hit #1 on the charts. App studio profit ×2'],
+  ['biz', 3, 'Holiday traffic spike', 'Shops scale up for the sales rush. Web hosting profit ×2'],
+  ['biz', 4, 'Rival cloud outage', 'Customers are migrating to you. Cloud platform profit ×2'],
+  ['biz', 5, 'Zero-day panic', 'A big vulnerability made the news. Security firm profit ×2'],
+  ['biz', 6, 'Heat wave contracts', 'Competitors overheated. Data center profit ×2'],
+  ['biz', 7, 'Hype cycle', 'Investors can\'t stop talking about AI. AI lab profit ×2'],
+  ['biz', 8, 'Breakthrough paper', 'Your qubits made the cover. Quantum lab profit ×2'],
+  ['biz', 9, 'Launch window', 'Clear skies over the pad. Satellite net profit ×2'],
+  ['all', -1, 'Tech conference week', 'Deals everywhere. All profit +25%'],
+  ['rp', -1, 'Research grant', 'A foundation is funding your lab. Research ×3'],
+  ['rep', -1, 'Referral wave', 'Happy clients are talking. Reputation from contracts ×2'],
+  ['cost', -1, 'Hardware clearance', 'Suppliers are clearing stock. Businesses 10% cheaper'],
+  ['rack', -1, 'Rack auction', 'A rival sold off its data hall. Racks half price'],
+].map(a => ({ kind: a[0], b: a[1], n: a[2], d: a[3] }));
+const EV_OK = { biz: e => S.owned[e.b] > 0, all: () => true, rp: () => OPEN.rd(), rep: () => OPEN.con(), cost: () => true, rack: () => OPEN.clu() };
 
 // ---------- state ----------
 const DEF = () => ({
@@ -265,8 +284,9 @@ function recalc() {
 }
 const held = () => Math.max(0, S.patents - S.spent);
 const pb = () => 1 + PCT * held() ** T.pBonus;
-const evOn = () => NOW() < S.ev.until;
-const evM = i => evOn() && (S.ev.b === -1 || S.ev.b === i) ? S.ev.m : 1;
+const evOn = () => NOW() < S.ev.until && !!EV[S.ev.k];
+const evKind = k => evOn() && EV[S.ev.k].kind === k;
+const evM = i => evKind('biz') && S.ev.b === i ? 2 : evKind('all') ? 1.25 : 1;
 const boost = () => NOW() < S.boostUntil ? S.boostM : 1;
 const cyc = i => B[i].t / SP[i];
 const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i));
@@ -274,16 +294,16 @@ function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[
 const timeMul = () => 1 + .5 * sl('time');
 
 const repProfit = () => 1 + S.rep * .05;
-const repGain = () => (rd('r4') ? 2 : 1) * (1 + S.alloc.s / 4) * 1.3 ** ml('deal') * (1 + lg(S.shares) / 2);
+const repGain = () => (evKind('rep') ? 2 : 1) * (rd('r4') ? 2 : 1) * (1 + S.alloc.s / 4) * 1.3 ** ml('deal') * (1 + lg(S.shares) / 2);
 const pMul = () => (rd('l1') ? 1.5 : 1) * (rd('l3') ? 2 : 1) * (rd('x3') ? 5 : 1) * (perk(200) ? 2 : 1) * (1 + S.alloc.l / 4) * 1.25 ** ml('draft') * (1 + lg(S.rep) / 4) * 10 ** sl('patent');
 const patentsFor = e => Math.floor(T.pK * (e / T.pBase) ** T.pExp * pMul());
 const claim = () => Math.max(0, patentsFor(S.cyc) - S.patents);
 const sharesFor = p => Math.floor((p / T.ipoNeed) ** T.shExp * 2 ** sl('shares'));
 const rpMul = () => (rd('r1') ? 2 : 1) * (rd('r2') ? 3 : 1) * (rd('r3') ? 5 : 1) * (rd('r5') ? 10 : 1) * (rd('x4') ? 100 : 1) * (1 + Math.sqrt(S.rep) / 10) * (1 + S.alloc.r) * 1.5 ** ml('code') * (perk(1e4) ? 10 : 1) * (1 + lg(S.shares));
-const rpRate = () => OPEN.rd() ? T.rpK * (1 + lg(held())) * (1 + lg(ips()) / 8) * rpMul() : 0;
+const rpRate = () => OPEN.rd() ? (evKind('rp') ? 3 : 1) * T.rpK * (1 + lg(held())) * (1 + lg(ips()) / 8) * rpMul() : 0;
 const cores = () => S.racks;
 const freeCores = () => S.racks - Object.values(S.alloc).reduce((a, b) => a + b, 0);
-const rackCost = () => 1e30 * 1e4 ** S.racks / 10 ** ml('infra');
+const rackCost = () => 1e30 * 1e4 ** S.racks / 10 ** ml('infra') * (evKind('rack') ? .5 : 1);
 const trainMul = () => (1 + S.alloc.t / 2) * (rd('x5') ? 3 : 1);
 const trainTime = l => 600 * 1.55 ** l;
 const tSlots = () => 1 + (sl('slot2') ? 1 : 0);
@@ -315,7 +335,7 @@ const A = [];
 const ad = (id, n, d, f) => A.push({ id, n, d, f });
 B.forEach((b, i) => [1, 100, 500, 1000, 2500, 5000].forEach(t => ad('o' + i + '_' + t, t === 1 ? b.n + ' opened' : b.n + ' ×' + intf(t), t === 1 ? 'Open your ' + b.n : 'Own ' + intf(t) + ' at once', () => S.owned[i] >= t)));
 [[1e3, 'First invoice'], [1e6, 'Seven figures'], [1e9, 'Unicorn valuation'], [1e12, 'Trillion-dollar stack'], [1e15, 'Quadrillion club'], [1e18, 'Planet-scale'], [1e24, 'Septillion server farm'], [1e30, 'Dyson data center'], [1e45, 'Galactic backbone'], [1e60, 'Vigintillionaire'], [1e80, 'More than atoms'], [1e100, 'Googol'], [1e115, 'Event horizon'], [1e150, 'Beyond the googol'], [1e200, 'Numbers stop meaning things'], [1e250, 'Heat death budget'], [1e300, 'Edge of the number line']].forEach(([x, n], k) => ad('e' + k, n, () => 'Earn ' + money(x) + ' in total', () => S.total >= x));
-[[100, 'Hands-on'], [1000, 'Click ops'], [10000, 'Repetitive strain']].forEach(([x, n], k) => ad('c' + k, n, 'Run ' + intf(x) + ' jobs by hand', () => S.clicks >= x));
+[[100, 'Hands-on'], [500, 'Click ops'], [1000, 'Repetitive strain']].forEach(([x, n], k) => ad('c' + k, n, 'Run ' + intf(x) + ' jobs by hand', () => S.clicks >= x));
 [[1, 'First patch'], [10, 'Hotfix habit'], [50, 'Bug hunter'], [250, 'Zero open issues']].forEach(([x, n], k) => ad('g' + k, n, 'Patch ' + intf(x) + ' bug report' + (x > 1 ? 's' : ''), () => S.bugs >= x));
 ad('mall', 'Fully staffed', 'Hire all ten sysadmins in one run', () => S.mgr.every(Boolean));
 [[10, 'Tinkerer'], [50, 'Optimiser'], [100, 'Architect'], [200, 'Over-engineered'], [400, 'Gold-plated'], [700, 'Every last knob']].forEach(([x, n], k) => ad('u' + k, n, 'Own ' + x + ' upgrades in one run', () => S.up.length >= x));
@@ -360,8 +380,11 @@ function step(dt) {
 }
 
 // ---------- buying ----------
-function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1); }
-function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
+const costF = () => evKind('cost') ? .9 : 1;
+function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1) * costF(); }
+function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash / costF() * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
+// bug report reward: 20 minutes of income from every business owned, run by hand or not
+function bugReward() { let s = 0; for (let i = 0; i < N; i++) if (S.owned[i]) s += pay(i) / evM(i) / cyc(i); return Math.min(1e300, s * 1200); }
 const msReward = t => SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
 function buyN(i, k, quiet) {
   const c = cost(i, k);
@@ -451,11 +474,11 @@ function events() {
   const n = NOW();
   if (S.ev.until && n > S.ev.until) { S.ev = { b: -1, m: 1, until: 0, k: 0 }; }
   if (!evOn() && n > S.nextEv && S.life > 1e4) {
-    const pool = EV.map((e, k) => k).filter(k => EV[k][0] === -1 || S.owned[EV[k][0]] > 0);
-    const k = pool[Math.floor(RAND() * pool.length)], e = EV[k];
-    S.ev = { b: e[0], m: Math.round(e[1] * (1 + .5 * ml('trend'))), until: n + 150e3 * (perk(80) ? 2 : 1), k }; S.events++;
-    S.nextEv = S.ev.until + (300 + RAND() * 300) * 1e3 / (1 + .25 * ml('trend'));
-    HOOK.toast('Market event: ' + e[2]); HOOK.snd('ev');
+    const pool = EV.map((e, k) => k).filter(k => EV_OK[EV[k].kind](EV[k]));
+    const k = pool[Math.floor(RAND() * pool.length)], e = EV[k], tr = Math.min(2, 1 + .1 * ml('trend'));
+    S.ev = { b: e.b, m: e.kind === 'biz' ? 2 : 1, until: n + 180e3 * (perk(80) ? 1.5 : 1) * tr, k }; S.events++;
+    S.nextEv = S.ev.until + (420 + RAND() * 360) * 1e3 / tr;
+    HOOK.toast('Market event: ' + e.n); HOOK.snd('ev');
   }
 }
 

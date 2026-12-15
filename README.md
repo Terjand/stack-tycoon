@@ -11,7 +11,7 @@ Systems unlock one at a time, and each one boosts the ones before it. Times are 
 | System | Unlocks | Bot reaches it |
 | --- | --- | --- |
 | Businesses, sysadmins, upgrades | Start | |
-| Patents (sell the company) | Earn $4.80 B in one era | first sale at ~1h 50m |
+| Patents (sell the company) | Earn $2.00 B in one era | first sale at ~1h 50m |
 | R&D lab (research tree, automation) | First sale | ~2h |
 | Contracts (reputation) | 5 sales | ~5h |
 | IPO (shares, shareholder perks) | 1e19 patents in one era | ~1 day |
