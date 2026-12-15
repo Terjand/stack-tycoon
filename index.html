@@ -55,7 +55,8 @@ header{background:var(--top);color:#f2f4f6}
 .tabs button:hover:not(.locked){background:#161a1e;color:#fff}
 .tabs button[hidden]{display:none}
 .ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
-#mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
+#mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center}
+#mkt .qi,.big .qi{width:18px;height:18px;font-size:11px;margin-left:2px}
 #mkt b{color:#fff;font-weight:600}
 #mkt[hidden]{display:none}
 .dem{position:absolute;left:50%;top:5px;transform:translateX(-50%);font-size:10px;font-weight:600;letter-spacing:.02em;line-height:1.5;border-radius:999px;padding:0 7px;white-space:nowrap;background:var(--card)}
@@ -229,7 +230,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <div class="meter"><b id="ips">$0/s</b><span>Automated income</span></div>
       <div class="meter"><b id="pat">0</b><span>Patents · <span id="patb">+0%</span> profit</span></div>
     </div>
-    <div id="mkt" hidden><span>Market:</span><b id="mktN"></b><span id="mktD"></span></div>
+    <div id="mkt" hidden><span>Market:</span><b id="mktN"></b><span class="qi" tabindex="0" data-src="mktD" aria-label="About the market">?</span><span id="mktD" hidden></span></div>
     <div id="ev" hidden><b id="evN"></b><span id="evD"></span><em id="evT"></em></div>
     <button id="bug" hidden>Bug report incoming: patch it</button>
     <div id="upd" hidden><span>Version <b id="updV"></b> <i id="updT">is downloaded and ready.</i></span><button class="btn" id="updBtn">Restart and update</button></div>
@@ -266,11 +267,9 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <div class="hot"><b id="pClaim">0</b><span>Patents you'd gain by selling now</span></div>
       <div><b id="pHave">0</b><span>Patents held</span></div>
       <div><b id="pBonus">+0%</b><span>Profit bonus from patents</span></div>
-      <div><b id="pPer">+0</b><span>Suggested sale: patents to gain</span></div>
+      <div><b id="pPer">+0</b><span>Suggested sale <span class="qi" tabindex="0" data-src="pPerTxt" aria-label="About the suggested sale">?</span></span></div>
     </div>
-    <p class="hint" id="pPerTxt"></p>
-    <div class="prog" style="height:10px"><i id="pNext" style="width:0"></i></div>
-    <p class="hint" id="pNextTxt"></p>
+    <p class="lead tipped" id="pPerTxt"></p>
     <div class="rowbtns"><button class="btn" id="sell">Sell the company</button><span class="hint" id="sellHint"></span></div>
     <h2 class="s">Patent upgrades</h2>
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
@@ -466,7 +465,7 @@ for(const p of document.querySelectorAll('p.lead')){
   h.appendChild(q);p.classList.add('tipped');
 }
 let tipFor=null;
-function tipShow(q){const t=q.dataset.tip||q.src?.textContent||'';if(!t.trim())return;tipFor=q;
+function tipShow(q){const t=q.dataset.tip||(q.dataset.src?$(q.dataset.src).textContent:q.src?.textContent)||'';if(!t.trim())return;tipFor=q;
   const tip=$('tip');tip.textContent=t;tip.hidden=false;q.classList.add('on');
   const r=q.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);
@@ -594,9 +593,6 @@ function lists(){
     const h=held(),goal=saleGoal(h);
     set($('pPer'),'+'+num(goal));
     set($('pPerTxt'),(cl>=goal?'Ready: selling now at least doubles your patent bonus, from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h+cl))+'.':'Selling at +'+num(goal)+' patents doubles your patent bonus, from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h+goal))+'. You have +'+num(cl)+' so far.')+' If a run has slowed down for hours, selling earlier is fine too.');
-    const cur=patentsFor(S.cyc),need=e=>T.pBase*(e/(T.pK*pMul()))**(1/T.pExp),nx=need(cur+1),pv=need(cur);
-    $('pNext').style.width=Math.max(0,Math.min(100,(Math.log(S.cyc+1)-Math.log(pv+1))/(Math.log(nx)-Math.log(pv+1))*100))+'%';
-    set($('pNextTxt'),'Next patent at '+money(nx)+' earned this era ('+money(S.cyc)+' so far).');
     $('sell').disabled=cl<1;
     set($('sellHint'),cl>=1?'Bonus after selling: '+pctTxt(1+PCT*(held()+cl)**T.pBonus):'');
     $('buyCheapPU').disabled=!cheapPU().length;
