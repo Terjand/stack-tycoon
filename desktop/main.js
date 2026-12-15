@@ -1,6 +1,6 @@
 // Stack Tycoon desktop wrapper (Electron).
 // Loads the same index.html as the web version, fully offline.
-const { app, BrowserWindow, Menu, session, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, session, shell, ipcMain, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -142,6 +142,17 @@ ipcMain.on('update-restart', () => {
   if (!pendingUpdate) return;
   if (pendingUpdate.manual) shell.openExternal(RELEASES);
   else autoUpdater.quitAndInstall(true, true);
+});
+
+// The real time, read from GitHub's server clock, so changing the computer's
+// clock or time zone gives no free time away. 0 when offline.
+ipcMain.handle('net-time', async () => {
+  try {
+    const t0 = Date.now();
+    const r = await net.fetch('https://api.github.com/', { method: 'HEAD', cache: 'no-store' });
+    const d = Date.parse(r.headers.get('date'));
+    return d > 0 ? d + 500 + (Date.now() - t0) / 2 : 0;
+  } catch { return 0; }
 });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
