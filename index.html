@@ -548,6 +548,7 @@ const MODES=[['1','×1'],['10','×10'],['100','×100'],['next','Next'],['max','M
 function renderMode(){$('mode').innerHTML=MODES.map(([v,l])=>`<button data-mode="${v}" aria-pressed="${S.mode===v}">${l}</button>`).join('')}
 function qty(i){
   const m=S.mode;
+  if(!S.owned[i])return 1; // a closed business opens with one unit, whatever the buy amount
   if(m==='max')return Math.max(1,maxBuy(i));
   if(m==='next'){const o=S.owned[i];const n=MS.find(t=>t>o);return n?n-o:Math.max(1,maxBuy(i))}
   return +m;
