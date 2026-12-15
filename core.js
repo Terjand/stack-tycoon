@@ -476,11 +476,11 @@ function step(dt) {
 const costF = () => evKind('cost') ? .9 : 1;
 function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1) * costF(); }
 function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash / costF() * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
-// bug report: skip every business's timer 10 minutes ahead. Automated businesses
-// finish every job that fits; a job started by hand finishes if it had under 10
+// bug report: skip every business's timer 5 minutes ahead. Automated businesses
+// finish every job that fits; a job started by hand finishes if it had under 5
 // minutes left. Idle manual businesses gain nothing. With apply=false it only
 // returns what the skip would pay.
-const BUG_SKIP = 600;
+const BUG_SKIP = 300;
 function bugSkip(apply) {
   const dt = BUG_SKIP * timeMul(); let g = 0;
   for (let i = 0; i < N; i++) {
