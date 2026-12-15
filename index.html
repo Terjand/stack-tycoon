@@ -20,7 +20,6 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-se
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 header{background:var(--top);color:#f2f4f6}
 .hd{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 32px;padding-block:20px 18px;align-items:end}
 .brand{display:flex;align-items:center;gap:10px;font-family:"Inter Tight";font-weight:700;font-size:18px;margin-bottom:10px}
@@ -38,9 +37,22 @@ header{background:var(--top);color:#f2f4f6}
 #ev b{font-family:"Inter Tight";font-size:17px}
 #ev span{color:#c3cad0;font-size:14px}
 #ev em{font-style:normal;color:var(--red);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
-nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-index:5}
-.tabs{display:flex;flex-wrap:wrap;gap:0 2px}
-.tabs button{flex:none;display:inline-flex;align-items:center;color:#a9b2ba;padding:12px 12px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+/* layout: menu on the left, the game on the right; on narrow screens the menu sits on top */
+.app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.side{background:var(--top);color:#f2f4f6;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;border-right:1px solid #23292f;z-index:5}
+.sideTop{display:flex;flex-direction:column;gap:12px;padding:20px 16px 14px}
+.side .brand{margin:0;white-space:nowrap;flex-wrap:wrap;row-gap:0}
+.side .ver{flex-basis:100%;margin:2px 0 0 38px}
+.bar-top .qi{margin-right:auto}
+.content{min-width:0;display:flex;flex-direction:column}
+.content main{flex:1}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(14px,3vw,36px);width:100%}
+.lightBtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;font-weight:500;color:#a9b2ba;border:1px solid #30363c;border-radius:999px;padding:5px 12px 5px 9px;min-height:32px}
+.lightBtn:hover{color:#fff;border-color:#59626b}
+.lightBtn svg{width:15px;height:15px;fill:currentColor}
+.tabs{display:flex;flex-direction:column;gap:2px;padding:4px 8px 20px}
+.tabs button{display:flex;align-items:center;color:#a9b2ba;padding:9px 12px;min-height:42px;white-space:nowrap;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-weight:500;text-align:left}
+.tabs button:hover:not(.locked){background:#161a1e;color:#fff}
 .tabs button[hidden]{display:none}
 .ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
 #mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
@@ -56,8 +68,8 @@ nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-i
 .tabs button.new::after{content:"";display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:2px}
 @keyframes newtab{0%,100%{color:#a9b2ba}50%{color:#fff;text-shadow:0 0 12px rgba(232,37,26,.85)}}
 @media(prefers-reduced-motion:reduce){.tabs button.new{animation:none;color:#fff}}
-.tabs button[aria-selected=true]{color:#fff;border-color:var(--red)}
-.tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:600;line-height:18px;min-width:18px;padding:0 6px;margin-left:6px;text-align:center;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--red);background:#161a1e}
+.tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:600;line-height:18px;min-width:18px;padding:0 6px;margin-left:auto;text-align:center;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .tabs i:empty{display:none}
 main{padding-block:20px 48px}
 .bar-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -118,7 +130,13 @@ main{padding-block:20px 48px}
 .btn.dark{background:var(--ink);color:var(--card)}
 .btn.sm{min-height:40px;min-width:44px;padding:6px 12px}
 .done{color:var(--mute);font-weight:600;font-size:14px;white-space:nowrap}
-h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+/* descriptions live in small info boxes behind a question mark */
+.qi{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font:600 13px/1 Inter,system-ui,sans-serif;cursor:help;user-select:none;vertical-align:middle}
+.qi:hover,.qi:focus-visible,.qi.on{border-color:var(--red);color:var(--red);outline:none}
+.lead.tipped{display:none}
+#tip{position:fixed;z-index:40;max-width:min(340px,calc(100vw - 24px));background:#0b0d0f;color:#eef1f3;border:1px solid #30363c;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 10px 28px #0007;pointer-events:none;white-space:pre-line}
+#tip[hidden]{display:none}
 h2.s{font-size:24px;margin-top:8px}
 .lead{color:var(--mute);max-width:70ch;margin:0 0 18px}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:20px}
@@ -174,15 +192,37 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 #upd span{color:#c3cad0}
 #upd b{color:#fff}
 #upd i{font-style:normal}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #23292f}
+  .side .ver{flex-basis:auto;margin:0 0 0 8px}
+  .side .brand{flex-wrap:nowrap}
+  .sideTop{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px 4px}
+  .lightBtn{align-self:center}
+  .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:0 6px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:none;border-left:0;border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:8px 11px}
+  .tabs button:hover:not(.locked),.tabs button[aria-selected=true]{background:none}
+  .tabs i{margin-left:6px}
+}
+@media(max-width:480px){.lightBtn span{display:none}.lightBtn{padding:6px}.cash{font-size:32px}.big b{font-size:24px}}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.biz{grid-template-columns:74px minmax(0,1fr)}.ico{width:74px;height:74px}.ico svg{width:50px;height:50px}.item{grid-template-columns:40px minmax(0,1fr)}.item>:last-child{grid-column:1/-1}.item .mini{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="app">
+<aside class="side">
+  <div class="sideTop">
+    <div class="brand"><svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/><circle cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="25.5" r="1.5" fill="#fff"/></svg>Stack Tycoon<span class="ver" id="ver"></span></div>
+    <button class="lightBtn" id="lightBtn" aria-label="Turn on light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Light mode</span></button>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Pages"></nav>
+</aside>
+<div class="content">
 <header>
   <div class="wrap hd">
     <div>
-      <div class="brand"><svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/><circle cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="25.5" r="1.5" fill="#fff"/></svg>Stack Tycoon<span class="ver" id="ver"></span></div>
       <div class="cash" id="cash">$0</div>
       <div class="sub" id="cashsub">Click the help desk headset to close your first ticket.</div>
     </div>
@@ -196,12 +236,11 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div id="upd" hidden><span>Version <b id="updV"></b> <i id="updT">is downloaded and ready.</i></span><button class="btn" id="updBtn">Restart and update</button></div>
   </div>
 </header>
-<nav><div class="wrap tabs" role="tablist" id="tabs"></div></nav>
 <main class="wrap">
   <section id="v-biz">
     <div class="bar-top">
       <div class="seg" id="mode"></div>
-      <span class="hint">Click an icon to run a job, or automate it with a sysadmin.</span>
+      <span class="qi" tabindex="0" data-tip="Click an icon to run a job, or automate it with a sysadmin.">?</span>
       <div class="autos" id="autosBiz">
         <label class="tg" data-need=""><input type="checkbox" data-auto="perSec"><i></i>Always show income per second</label>
         <label class="tg" data-need="a1"><input type="checkbox" data-auto="autoMgr"><i></i>Auto-hire sysadmins</label>
@@ -236,7 +275,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="rowbtns"><button class="btn" id="sell">Sell the company</button><span class="hint" id="sellHint"></span></div>
     <h2 class="s">Patent upgrades</h2>
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
-    <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="hint">Buys every patent upgrade that costs under 1% of the patents you hold.</span></div>
+    <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="qi" tabindex="0" data-tip="Buys every patent upgrade that costs under 1% of the patents you hold.">?</span></div>
     <div class="list" id="puList"></div>
   </section>
 
@@ -349,6 +388,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
       <label for="sound"><input type="checkbox" id="sound"> Sound effects</label>
       <label for="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     </div>
+    <h2 class="s">Save</h2>
     <p class="lead">Progress saves automatically on this device. Copy your save to back it up or move it, or paste one below to load it.</p>
     <textarea id="saveBox" aria-label="Save data" spellcheck="false"></textarea>
     <div class="rowbtns">
@@ -359,6 +399,9 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   </section>
 </main>
 <footer class="wrap">No ads, no purchases, no premium currency. Every bonus is earned in play.</footer>
+</div>
+</div>
+<div id="tip" role="tooltip" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true"><h2 id="mT"></h2><p id="mB"></p><div class="rowbtns"><button class="btn dark" id="mNo">Cancel</button><button class="btn" id="mOk">OK</button></div></div></div>
 <script src="core.js"></script>
@@ -402,7 +445,7 @@ const makeAC=()=>{if(!AC&&S.sound)try{AC=new(window.AudioContext||window.webkitA
 
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;d.title='Click to dismiss';d.onclick=()=>d.remove();$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
 let mOk=null;
-function modal(title,body,ok,fn,cancel=true){$('mT').textContent=title;$('mB').textContent=body;$('mOk').textContent=ok;$('mNo').hidden=!cancel;mOk=fn;$('modal').hidden=false;$('mOk').focus()}
+function modal(title,body,ok,fn,cancel=true){$('mT').textContent=title;$('mB').textContent=body;$('mB').hidden=!body;$('mOk').textContent=ok;$('mNo').hidden=!cancel;mOk=fn;$('modal').hidden=false;$('mOk').focus()}
 $('mOk').onclick=()=>{$('modal').hidden=true;const f=mOk;mOk=null;f&&f()};
 $('mNo').onclick=()=>{$('modal').hidden=true;mOk=null};
 
@@ -413,6 +456,28 @@ HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 // ---------- tabs ----------
 const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
 $('ver').textContent='v'+VERSION;
+// light mode: a joke, nothing changes
+$('lightBtn').onclick=()=>modal('Light-mode? lol','','OK',null,false);
+// page descriptions move into a ? next to their heading; the text stays live (some change during play)
+for(const p of document.querySelectorAll('p.lead')){
+  const h=p.previousElementSibling;if(!h||h.tagName!=='H2')continue;
+  const q=document.createElement('span');q.className='qi';q.tabIndex=0;q.textContent='?';q.setAttribute('aria-label','About '+h.textContent);q.src=p;
+  h.appendChild(q);p.classList.add('tipped');
+}
+let tipFor=null;
+function tipShow(q){const t=q.dataset.tip||q.src?.textContent||'';if(!t.trim())return;tipFor=q;
+  const tip=$('tip');tip.textContent=t;tip.hidden=false;q.classList.add('on');
+  const r=q.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  let x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);
+  tip.style.left=x+'px';tip.style.top=y+'px'}
+function tipHide(){if(tipFor)tipFor.classList.remove('on');tipFor=null;$('tip').hidden=true}
+document.addEventListener('mouseover',e=>{const q=e.target.closest?.('.qi');if(q&&q!==tipFor)tipShow(q)});
+document.addEventListener('mouseout',e=>{const q=e.target.closest?.('.qi');if(q&&!q.contains(e.relatedTarget)&&document.activeElement!==q)tipHide()});
+document.addEventListener('focusin',e=>{if(e.target.classList?.contains('qi'))tipShow(e.target)});
+document.addEventListener('focusout',e=>{if(e.target.classList?.contains('qi'))tipHide()});
+document.addEventListener('click',e=>{const q=e.target.closest?.('.qi');if(q){q===tipFor&&e.pointerType!=='mouse'?tipHide():tipShow(q)}else if(tipFor)tipHide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tipHide()});
+addEventListener('scroll',tipHide,{passive:true});
 $('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false"><span id="l-${v}">${l}</span><i id="n-${v}"></i></button>`).join('');
 const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z"/></svg>Locked';
 const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity'};
@@ -432,7 +497,7 @@ function tabs(){
   }
 }
 function show(v){
-  view=v;S.fresh=S.fresh.filter(x=>x!==v);$('t-'+v)?.classList.remove('new');for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===v);
+  view=v;S.fresh=S.fresh.filter(x=>x!==v);$('t-'+v)?.classList.remove('new');for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===v);$('t-'+v)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
   for(const k in lk)delete lk[k];
   if(v==='st'){$('notation').value=S.notation;$('sound').checked=S.sound;$('vol').value=S.vol}
