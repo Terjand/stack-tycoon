@@ -42,6 +42,7 @@ nav{background:var(--top);border-top:1px solid #23292f;position:sticky;top:0;z-i
 .tabs{display:flex;flex-wrap:wrap;gap:0 2px}
 .tabs button{flex:none;display:inline-flex;align-items:center;color:#a9b2ba;padding:12px 12px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
 .tabs button[hidden]{display:none}
+.ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
 #mkt{grid-column:1/-1;color:#a9b2ba;font-size:14px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
 #mkt b{color:#fff;font-weight:600}
 #mkt[hidden]{display:none}
@@ -180,7 +181,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 <header>
   <div class="wrap hd">
     <div>
-      <div class="brand"><svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/><circle cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="25.5" r="1.5" fill="#fff"/></svg>Stack Tycoon</div>
+      <div class="brand"><svg viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="13" width="26" height="7" rx="2" fill="#f2f4f6"/><rect x="3" y="22" width="26" height="7" rx="2" fill="#e8251a"/><circle cx="8" cy="7.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="16.5" r="1.5" fill="#0b0d0f"/><circle cx="8" cy="25.5" r="1.5" fill="#fff"/></svg>Stack Tycoon<span class="ver" id="ver"></span></div>
       <div class="cash" id="cash">$0</div>
       <div class="sub" id="cashsub">Click the help desk headset to close your first ticket.</div>
     </div>
@@ -409,6 +410,7 @@ HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 
 // ---------- tabs ----------
 const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
+$('ver').textContent='v'+VERSION;
 $('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false"><span id="l-${v}">${l}</span><i id="n-${v}"></i></button>`).join('');
 const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z"/></svg>Locked';
 const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity'};
@@ -585,7 +587,7 @@ function lists(){
       return A.map(a=>`<div class="${ACHS.has(a.id)?'yes':'no'}"><h3>${a.n}</h3><p>${typeof a.d==='function'?a.d():a.d}</p></div>`).join('')});
   }
   if(view==='st'){
-    const st=[['Cash',money(S.cash)],['Earned this run',money(S.life)],['Earned this era',money(S.cyc)],['Earned all time',money(S.total)],['Income per second',money(ips())+'/s'],['This run',dur((Date.now()-S.start)/1e3)],['Playing since',new Date(S.first).toLocaleDateString()],['Companies sold',intf(S.runs)],['Patents held',num(held())],['Research points',num(S.rp)],['R&D projects',S.rd.length+' / '+RD.length],['Reputation',num(S.rep)],['Contracts delivered',intf(S.cDone)+' ('+intf(S.cFail)+' missed)'],['Times gone public',intf(S.ipos)],['Shares held',num(S.shares)],['Racks',intf(S.racks)],['AI model levels',intf(sum(S.ml))],['Singularities',intf(S.sing)],['Singularity points earned',num(S.sigmaTot)],['Jobs clicked',intf(S.clicks)],['Bugs patched',intf(S.bugs)],['Market events caught',intf(S.events)],['Upgrades owned',S.up.length+' / '+UP.length],['Achievements',S.ach.length+' / '+A.length]];
+    const st=[['Version',VERSION],['Cash',money(S.cash)],['Earned this run',money(S.life)],['Earned this era',money(S.cyc)],['Earned all time',money(S.total)],['Income per second',money(ips())+'/s'],['This run',dur((Date.now()-S.start)/1e3)],['Playing since',new Date(S.first).toLocaleDateString()],['Companies sold',intf(S.runs)],['Patents held',num(held())],['Research points',num(S.rp)],['R&D projects',S.rd.length+' / '+RD.length],['Reputation',num(S.rep)],['Contracts delivered',intf(S.cDone)+' ('+intf(S.cFail)+' missed)'],['Times gone public',intf(S.ipos)],['Shares held',num(S.shares)],['Racks',intf(S.racks)],['AI model levels',intf(sum(S.ml))],['Singularities',intf(S.sing)],['Singularity points earned',num(S.sigmaTot)],['Jobs clicked',intf(S.clicks)],['Bugs patched',intf(S.bugs)],['Market events caught',intf(S.events)],['Upgrades owned',S.up.length+' / '+UP.length],['Achievements',S.ach.length+' / '+A.length]];
     $('stats').innerHTML=st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
   }
 }

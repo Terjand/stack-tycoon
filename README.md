@@ -63,7 +63,7 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 
 ## Releasing a new version (with auto-update)
 
-1. Raise `"version"` in `package.json` (for example 1.2.0 → 1.2.1).
+1. Raise `"version"` in `package.json` (for example 1.2.0 → 1.2.1), and `VERSION` at the top of `core.js` to the same number (the game shows it; the release build stops if they differ).
 2. Optionally write `release-notes/v1.2.1.md`; without it, GitHub writes notes from the commits.
 3. Commit, then tag and push: `git tag v1.2.1 && git push origin main v1.2.1`.
 4. GitHub Actions (`.github/workflows/release.yml`) builds the Windows installer, the Mac apps (Apple Silicon and Intel) and the Linux AppImage and publishes the release. To test a build without releasing, run the Release workflow from the Actions tab. Installed copies find it in the launcher on their next start, install it silently and open the game, with no clicks. While playing they check every 4 hours and offer a restart.

@@ -24,6 +24,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check that the version numbers match
+        shell: bash
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          core=$(node -e "console.log(require('fs').readFileSync('core.js','utf8').match(/const VERSION = '([^']+)'/)[1])")
+          echo "package.json $pkg, core.js $core, tag ${GITHUB_REF_NAME}"
+          [ "$pkg" = "$core" ] || { echo "core.js VERSION must equal package.json version"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then [ "v$pkg" = "$GITHUB_REF_NAME" ] || { echo "tag must be v$pkg"; exit 1; }; fi
       - run: npx electron-builder --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
