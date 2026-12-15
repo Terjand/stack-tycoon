@@ -383,8 +383,8 @@ function step(dt) {
 const costF = () => evKind('cost') ? .9 : 1;
 function cost(i, k) { const b = B[i], r = b.g; return b.b * r ** S.owned[i] * (r ** k - 1) / (r - 1) * costF(); }
 function maxBuy(i) { const b = B[i], r = b.g; return Math.max(0, Math.floor(Math.log(S.cash / costF() * (r - 1) / (b.b * r ** S.owned[i]) + 1) / Math.log(r))); }
-// bug report reward: 20 minutes of income from every business owned, run by hand or not
-function bugReward() { let s = 0; for (let i = 0; i < N; i++) if (S.owned[i]) s += pay(i) / evM(i) / cyc(i); return Math.min(1e300, s * 1200); }
+// bug report reward: 5 minutes of income from every business owned, run by hand or not
+function bugReward() { let s = 0; for (let i = 0; i < N; i++) if (S.owned[i]) s += pay(i) / evM(i) / cyc(i); return Math.min(1e300, s * 300); }
 const msReward = t => SPD.includes(t) ? 'speed ×' + (rd('s2') ? 2.5 : 2) : 'profit ×' + ((P3.includes(t) ? 3 : P5.includes(t) ? 5 : 7) + (rd('s4') ? 1 : 0));
 function buyN(i, k, quiet) {
   const c = cost(i, k);
