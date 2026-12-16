@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.14'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.15'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -538,7 +538,10 @@ function buyPU(p) { if (!p || PUS.has(p.id) || p.cost > held()) return false; S.
 const rdAvail = r => !rd(r.id) && (!r.req || rd(r.req));
 function buyRD(r) { if (!r || !rdAvail(r) || r.cost > S.rp) return false; S.rp -= r.cost; S.rd.push(r.id); RDS.add(r.id); recalc(); return true; }
 function buyRack() { const c = rackCost(); if (c > S.cash) return false; S.cash -= c; S.racks++; return true; }
-function setAlloc(k, d) { if (d > 0 && freeCores() < 1) return; if (d < 0 && S.alloc[k] < 1) return; S.alloc[k] += d; recalc(); }
+function setAlloc(k, d) { d = d > 0 ? Math.min(d, freeCores()) : -Math.min(-d, S.alloc[k]); if (!d) return; S.alloc[k] += d; recalc(); }
+// every free core, spread as evenly as possible (leftovers go top of the list down)
+function spreadCores() { const f = freeCores(); if (f < 1) return; const ks = WL.map(w => w[0]); ks.forEach((k, j) => { S.alloc[k] += Math.floor(f / ks.length) + (j < f % ks.length ? 1 : 0); }); recalc(); }
+function clearCores() { for (const k in S.alloc) S.alloc[k] = 0; recalc(); }
 function buySU(u) { const l = sl(u.id), c = u.cost(l); if (l >= u.max || c > S.sigma) return false; S.sigma -= c; S.su[u.id] = l + 1; recalc(); return true; }
 function startTrain(id) {
   const i = S.train.findIndex(t => t.id === id);

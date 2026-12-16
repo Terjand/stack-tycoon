@@ -195,7 +195,7 @@ h2.s{font-size:24px;margin-top:8px}
 .ach .when{font-size:12px;margin-top:6px}
 .ach .yes{border-color:var(--ink)}
 .ach .yes h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
-.wl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center}
+.wl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto;gap:8px;align-items:center}
 .wl b{font-variant-numeric:tabular-nums;min-width:2ch;text-align:center;font-size:18px}
 .set{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:0 0 18px}
 .set label{display:flex;gap:8px;align-items:center}
@@ -407,7 +407,7 @@ body.shake .app{animation:shake .9s}
       <div><b id="rkFree">0</b><span>Unassigned cores</span></div>
       <div><b id="rkCost">$0</b><span>Next rack</span></div>
     </div>
-    <div class="rowbtns"><button class="btn" id="rack">Buy a rack</button></div>
+    <div class="rowbtns"><button class="btn" id="rack">Buy a rack</button><button class="btn dark" id="coreAll">Add all</button><button class="btn dark" id="coreNone">Remove all</button><span class="qi" tabindex="0" data-tip="Add all spreads every free core evenly over the workloads. Remove all frees every core. On each workload, Max puts all free cores there and Min takes all of its cores out." aria-label="About the core buttons">?</span></div>
     <div class="list" id="wlList"></div>
   </section>
 
@@ -779,7 +779,8 @@ function lists(){
     set($('rkHave'),intf(S.racks));set($('rkFree'),intf(freeCores()));set($('rkCost'),money(rackCost()));
     $('rack').disabled=rackCost()>S.cash;
     const eff={p:'×'+num((1+S.alloc.p)**2)+' profit',r:'×'+num(1+S.alloc.r)+' research',l:'×'+num(1+S.alloc.l/4)+' patents',s:'×'+num(1+S.alloc.s/4)+' reputation',t:'×'+num(1+S.alloc.t/2)+' training'};
-    paint('wlList','c'+JSON.stringify(S.alloc)+freeCores(),()=>WL.map(([k,n,d])=>`<div class="item"><div class="mini">${svg(k==='p'?'dc':k==='r'?'flask':k==='l'?'shield':k==='s'?'deal':'ai')}</div><div><h3>${n}: ${eff[k]}</h3><p>${d}</p></div><div class="wl"><span></span><button class="btn dark sm" data-al="${k}-" ${S.alloc[k]<1?'disabled':''} aria-label="Remove a core from ${n}">−</button><b>${S.alloc[k]}</b><button class="btn sm" data-al="${k}+" ${freeCores()<1?'disabled':''} aria-label="Add a core to ${n}">+</button></div></div>`).join(''));
+    paint('wlList','c'+JSON.stringify(S.alloc)+freeCores(),()=>WL.map(([k,n,d])=>`<div class="item"><div class="mini">${svg(k==='p'?'dc':k==='r'?'flask':k==='l'?'shield':k==='s'?'deal':'ai')}</div><div><h3>${n}: ${eff[k]}</h3><p>${d}</p></div><div class="wl"><span></span><button class="btn dark sm" data-al="${k}--" ${S.alloc[k]<1?'disabled':''} aria-label="Remove all cores from ${n}">Min</button><button class="btn dark sm" data-al="${k}-" ${S.alloc[k]<1?'disabled':''} aria-label="Remove a core from ${n}">−</button><b>${S.alloc[k]}</b><button class="btn sm" data-al="${k}+" ${freeCores()<1?'disabled':''} aria-label="Add a core to ${n}">+</button><button class="btn sm" data-al="${k}++" ${freeCores()<1?'disabled':''} aria-label="Add all free cores to ${n}">Max</button></div></div>`).join(''));
+    $('coreAll').disabled=freeCores()<1;$('coreNone').disabled=freeCores()>=S.racks;
   }
   if(view==='ai'){
     set($('aiSlots'),S.train.length+' / '+tSlots());set($('aiSpeed'),'×'+num(trainMul()*timeMul()));set($('aiTotal'),intf(sum(S.ml)));
@@ -853,7 +854,7 @@ document.addEventListener('click',e=>{
     else go()}
   else if(d.rd){const r=RDI[d.rd];if(buyRD(r)){toast('Research finished: '+r.n);sound('up')}lists()}
   else if(d.acc!==undefined){if(accept(+d.acc))sound('buy');for(const k in lk)delete lk[k];lists()}
-  else if(d.al){setAlloc(d.al[0],d.al[1]==='+'?1:-1);sound('click');lists()}
+  else if(d.al){const big=d.al.length>2;setAlloc(d.al[0],(d.al[1]==='+'?1:-1)*(big?1e9:1));sound('click');lists()}
   else if(d.train){startTrain(d.train);sound('click');lists()}
   else if(d.su){const u=SU.find(x=>x.id===d.su);if(buySU(u)){toast(u.n+' bought');sound('up')}lists()}
 });
@@ -861,6 +862,8 @@ document.addEventListener('change',e=>{const k=e.target.dataset.auto;if(k){S[k]=
 $('autoSellX').onchange=e=>{const v=+e.target.value;if(v>0)S.autoSellX=Math.min(1000,v)};
 // patent upgrades under 1% of the patents held when the button is pressed
 const cheapPU=()=>{const lim=held()*.01;return PU.filter(p=>!PUS.has(p.id)&&p.cost<lim).sort((a,b)=>a.cost-b.cost)};
+$('coreAll').onclick=()=>{spreadCores();sound('click');lists()};
+$('coreNone').onclick=()=>{clearCores();sound('click');lists()};
 $('buyCheapPU').onclick=()=>{let n=0;for(const p of cheapPU())if(buyPU(p))n++;if(n){toast('Bought '+n+' patent upgrade'+(n>1?'s':''));sound('up')}lists()};
 $('buyAllUp').onclick=()=>{const n=buyAllUp();if(n){toast('Bought '+n+' upgrade'+(n>1?'s':''));sound('up')}lists()};
 $('rack').onclick=()=>{if(buyRack()){toast('Rack '+S.racks+' installed: one more core to assign');sound('up')}lists()};
