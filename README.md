@@ -73,3 +73,7 @@ npm run dist:mac                 # macOS .dmg (must run on a Mac)
 ## Later: Steam
 
 Not set up yet. When you're ready, Steam achievements and cloud saves hook in where `desktop/main.js` says "Steam integration".
+
+Before a release, check that every page opens without errors:
+
+    npx electron tools/check-pages.js

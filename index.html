@@ -329,6 +329,7 @@ body.shake .app{animation:shake .9s}
     </div>
     <p class="lead tipped" id="pPerTxt"></p>
     <div class="rowbtns"><button class="btn" id="sell">Sell the company</button><span class="hint" id="sellHint"></span></div>
+    <div class="list" id="ipoFile" style="margin-bottom:22px" hidden></div>
     <h2 class="s">Patent upgrades</h2>
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
     <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="qi" tabindex="0" data-tip="Buys every patent upgrade that costs under 1% of the patents you hold.">?</span></div>
@@ -378,6 +379,7 @@ body.shake .app{animation:shake .9s}
       <div><b id="iHave">0</b><span>Shares held</span></div>
       <div><b id="iBonus">×1</b><span>Profit multiplier from shares</span></div>
     </div>
+    <div class="prog" style="height:10px"><i id="iProg" style="width:0"></i></div>
     <p class="hint" id="iTxt"></p>
     <div class="rowbtns"><button class="btn" id="ipo">Go public</button><label for="autoIpo" id="lAutoIpo" hidden><input type="checkbox" id="autoIpo" data-auto="autoIpo"> Go public automatically when it would double my shares</label></div>
     <h2 class="s">Shareholder perks</h2>
@@ -681,7 +683,7 @@ function lists(){
   //  - something new to buy: goes away when the menu is opened, back when something else becomes affordable
   const cl=claim();
   badge('up',fresh('up',UP.filter(u=>!UPS.has(u.id)&&u.cost<=S.cash).map(u=>u.id)));
-  badge('pat',cl>=saleGoal(held()));
+  badge('pat',cl>=saleGoal(held())||fresh('pat',!OPEN.ipo()&&held()>=T.ipoFile?['file']:[]));
   badge('rd',fresh('rd',RD.filter(r=>rdAvail(r)&&r.cost<=S.rp).map(r=>r.id)));
   badge('con',S.active.length<cSlots()&&S.offers.length>0);
   badge('ipo',sharesFor(S.patents)>=Math.max(1,S.shares)||fresh('ipo',PERK.filter(p=>perk(p[0])).map(p=>'k'+p[0])));
@@ -702,6 +704,9 @@ function lists(){
     $('sell').disabled=cl<1;
     set($('sellHint'),cl>=1?'Bonus after selling: '+pctTxt(1+PCT*(held()+cl)**T.pBonus):'');
     $('buyCheapPU').disabled=!cheapPU().length;
+    // filing for an IPO shows up once this era's patents reach 1% of its price
+    const fileShow=!OPEN.ipo()&&S.patents>=T.ipoFile/100;$('ipoFile').hidden=!fileShow;
+    if(fileShow)paint('ipoFile','f'+(held()>=T.ipoFile)+S.notation,()=>item('deal','File for an IPO','Opens the IPO menu for good, where you take the company public for shares that multiply all profit. The first share needs '+num(T.ipoNeed/2**sl('shares'))+' patents earned in one era.',btn('data-file="1"',num(T.ipoFile)+' patents',held()<T.ipoFile)));
     const avail=held(),pus=PU.filter(p=>!PUS.has(p.id)).slice(0,12);
     paint('puList','p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation,()=>pus.map(p=>item(p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum',p.name,p.d,btn(`data-pu="${p.id}"`,num(p.cost)+' patents',p.cost>avail))).join(''));
   }
@@ -723,9 +728,12 @@ function lists(){
     paint('offList','o'+S.offers.map(o=>o.target+'.'+o.reward).join()+(cSettling()?Math.ceil((NOW()-S.start)/1e3):'')+(S.active.length<cSlots())+S.notation,()=>S.offers.map((o,j)=>item(o.k==='units'?B[o.i].ic:'deal',(o.k==='units'?B[o.i].n+' expansion':'Revenue target')+': +'+num(Math.round(o.reward*repGain()))+' reputation',(cSettling()?'New target in '+dur(Math.max(0,60-(NOW()-S.start)/1e3)):(o.k==='units'?'Reach '+intf(o.target)+' '+B[o.i].n+' units (you have '+intf(S.owned[o.i])+')':'Earn '+money(o.target))+' within '+Math.round(o.dur/60)+' minutes'),btn(`data-acc="${j}"`,'Accept',S.active.length>=cSlots()||cSettling()))).join(''));
   }
   if(view==='ipo'){
+    const sg=sharesFor(S.patents);
     set($('iGain'),'+'+num(sg));set($('iHave'),num(S.shares));set($('iBonus'),'×'+num(1+S.shares));
-    const need=T.ipoNeed*((sg+1)/2**sl('shares'))**(1/T.shExp);
-    set($('iTxt'),'Next share at '+num(need)+' patents earned this era ('+num(S.patents)+' so far). Patents come from selling the company.');
+    // progress from the patents that gave the current share count to the next share
+    const at=g=>g<1?0:T.ipoNeed*(g/2**sl('shares'))**(1/T.shExp),need=at(sg+1),from=at(sg);
+    $('iProg').style.width=Math.max(0,Math.min(100,(S.patents-from)/(need-from)*100))+'%';
+    set($('iTxt'),(sg<1?'First share':'Share '+num(sg+1))+' at '+num(need)+' patents earned this era: '+num(S.patents)+' so far ('+Math.floor(Math.min(1,S.patents/need)*100)+'%). Patents come from selling the company.');
     $('ipo').disabled=sg<1;
     $('lAutoIpo').hidden=!sl('autoipo');$('autoIpo').checked=S.autoIpo;
     paint('perkList','i'+S.shares+S.notation,()=>PERK.map(([n,t,d])=>item(perk(n)?'sat':'shield',t,d,'<span class="done">'+(perk(n)?'Active':num(n)+' shares')+'</span>',!perk(n))).join(''));
@@ -800,6 +808,8 @@ document.addEventListener('click',e=>{
   else if(d.msv){msView=d.msv;for(const b of $('msPick').children)b.setAttribute('aria-pressed',b.dataset.msv===msView);delete lk.msList;lists()}
   else if(d.up){if(buyUp(UPI[d.up])){toast(UPI[d.up].name+': '+UPI[d.up].d);sound('up')}lists()}
   else if(d.mgr!==undefined){const i=+d.mgr;if(hire(i)){toast(B[i].mn+' now runs '+B[i].n);sound('up')}lists()}
+  else if(d.file){const h=held(),go=()=>{if(fileIpo()){toast('Filed for an IPO: the IPO menu is open');sound('unlock');lists()}};
+    if(h>=T.ipoFile&&T.ipoFile>h*.1)modal('Spend '+Math.round(T.ipoFile/h*100)+'% of your patents?','Filing for an IPO costs '+num(T.ipoFile)+' of your '+num(h)+' patents.\nYour patent bonus drops from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h-T.ipoFile))+'.','File',go);else go()}
   else if(d.pu){const p=PUI[d.pu],h=held(),go=()=>{if(buyPU(p)){toast(p.name+': '+p.d);sound('up')}lists()};
     // a big share of your patents lowers the patent bonus a lot: ask first
     if(p&&p.cost<=h&&p.cost>h*.1)modal('Spend '+Math.round(p.cost/h*100)+'% of your patents?',p.name+' costs '+num(p.cost)+' of your '+num(h)+' patents.\nYour patent bonus drops from '+pctTxt(patentBonus(h))+' to '+pctTxt(patentBonus(h-p.cost))+'.','Buy it',go);

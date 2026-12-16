@@ -9,7 +9,7 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + `
 globalThis.G = { get S() { return S; }, get PCT() { return PCT; }, T, setNow: f => { NOW = f; }, setRand: f => { RAND = f; },
   reset: () => { S = DEF(); sync(); }, buildPU, sync, recalc, step, tick, autoBuy, buyAllUp, hire, buyPU, PU, RD, buyRD, rdAvail,
-  claim, held, sell, buyN, cost, ipo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
+  claim, held, sell, buyN, cost, ipo, fileIpo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
   freeCores, WL, SU, buySU, sl, pb, rpRate, num, dur, tSlots, sigmaFor, pay, cyc, B, NAT, DM, setMkt: v => { MKT_ON = v; }, updMarket, get curPhase() { return curPhase; }, MARKET };`, ctx);
 const G = ctx.G;
 // CAL=path: play with market phases off and write the natural gap table for core.js
@@ -117,6 +117,7 @@ while (t < end) {
     log.push([t, `sale #${sales} after ${fmt(runT)}: +${G.num(c)} patents (held ${G.num(G.held())}), income was ${G.num(income)}/s`]);
     runStart = t;
   }
+  if (G.sharesFor(G.S.patents) >= 1) G.fileIpo(); // files once the first share is ready
   const g = G.sharesFor(G.S.patents);
   if (g >= Math.max(1, G.S.shares)) {
     const rpBefore = G.rpRate();

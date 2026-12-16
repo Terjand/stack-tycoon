@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.11'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.12'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -77,6 +77,7 @@ const T = {
   puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
   rpK: .008,                       // research per second scale
   ipoNeed: 1e20, shExp: .3,         // shares = (era patents / ipoNeed) ^ shExp
+  ipoFile: 1e18,                    // patents to file for an IPO (opens the IPO menu)
 };
 
 // ---------- patent upgrades (cost patents; reset on IPO) ----------
@@ -215,6 +216,7 @@ const DEF = () => ({
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
   ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
   msT: {}, achT: {}, // when milestones (this run) and achievements were reached
+  ipoFiled: false, // filed for an IPO (spent patents to open the IPO menu)
   lol: 0, // times the light-mode button was pressed
   clk: 0, // 1 once the game clock has been checked against a server
 });
@@ -241,7 +243,7 @@ const OPEN = {
   pat: () => S.runs > 0 || S.patents > 0 || S.ipos > 0 || S.sing > 0 || claim() >= 10,
   rd: () => S.runs > 0 || S.ipos > 0 || S.sing > 0,
   con: () => S.runs >= 5 || S.ipos > 0 || S.sing > 0,
-  ipo: () => sharesFor(S.patents) >= 1 || S.ipos > 0 || S.sing > 0, // opens when the first share is ready
+  ipo: () => S.ipoFiled || S.ipos > 0 || S.sing > 0, // bought on the Patents tab
   clu: () => S.ipos > 0 || S.sing > 0,
   ai: () => S.ipos >= 3 || S.sing > 0,
   sing: () => S.ipos >= 5 || S.sing > 0,
@@ -250,7 +252,7 @@ const UNLOCKS = [
   ['pat', 'Patents', () => 'Earn ' + money(T.pBase * (10 / T.pK) ** (1 / T.pExp)) + ' in one era'],
   ['rd', 'R&D lab', () => 'Sell the company once'],
   ['con', 'Contracts', () => 'Sell the company 5 times (' + Math.min(S.runs, 5) + ' of 5)'],
-  ['ipo', 'IPO', () => 'Earn ' + num(T.ipoNeed / 2 ** sl('shares')) + ' patents in one era'],
+  ['ipo', 'IPO', () => 'File for an IPO on the Patents tab (' + num(T.ipoFile) + ' patents)'],
   ['clu', 'Cluster', () => 'Go public once'],
   ['ai', 'AI training', () => 'Go public 3 times (' + Math.min(S.ipos, 3) + ' of 3)'],
   ['sing', 'Singularity', () => 'Go public 5 times (' + Math.min(S.ipos, 5) + ' of 5)'],
@@ -658,7 +660,7 @@ function tick() {
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };
@@ -676,8 +678,10 @@ function sell() {
   newRun({ ...pick(KEEP_SELL), patents: S.patents + c, runs: S.runs + 1 });
   return c;
 }
+// filing for an IPO: spend patents once to open the IPO menu for good
+function fileIpo() { if (OPEN.ipo() || held() < T.ipoFile) return false; S.spent += T.ipoFile; S.ipoFiled = true; recalc(); return true; }
 function ipo() {
-  const g = sharesFor(S.patents); if (g < 1) return 0;
+  const g = sharesFor(S.patents); if (g < 1 || !OPEN.ipo()) return 0;
   const k = pick(KEEP_IPO);
   if (sl('keeprd')) { k.rd = S.rd; k.rp = S.rp; }
   else if (perk(700)) k.rd = S.rd.filter(id => id[0] === 'a');
