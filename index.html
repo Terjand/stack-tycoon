@@ -152,6 +152,13 @@ main{padding-block:20px 48px}
 .btn{background:var(--red);color:#fff;border-radius:9px;padding:9px 14px;min-height:44px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .btn.dark{background:var(--ink);color:var(--card)}
 .btn.sm{min-height:40px;min-width:44px;padding:6px 12px}
+.more{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.more>summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::before{content:'';width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.more[open]>summary::before{transform:rotate(45deg)}
+.more>summary .hint{margin:0;font-weight:400}
+.more>.list{padding:0 12px 12px}
 .done{color:var(--mute);font-weight:600;font-size:14px;white-space:nowrap}
 h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* descriptions live in small info boxes behind a question mark */
@@ -314,6 +321,8 @@ body.shake .app{animation:shake .9s}
     <p class="lead">One-time purchases that multiply profits. They reset when you sell the company.</p>
     <div class="rowbtns"><button class="btn dark" id="buyAllUp">Buy all affordable</button><label class="tg" data-need="a3" hidden><input type="checkbox" data-auto="autoUp"><i></i>Auto-buy upgrades</label></div>
     <div class="list" id="upList"></div>
+    <details class="more" id="upMore"><summary>All upgrades<span class="hint" id="upMoreN"></span></summary><div class="list" id="upAll"></div></details>
+    <details class="more" id="upDone"><summary>Bought<span class="hint" id="upDoneN"></span></summary><div class="list" id="upBought"></div></details>
   </section>
 
   </section>
@@ -334,6 +343,8 @@ body.shake .app{animation:shake .9s}
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
     <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="qi" tabindex="0" data-tip="Buys every patent upgrade that costs under 1% of the patents you hold.">?</span></div>
     <div class="list" id="puList"></div>
+    <details class="more" id="puMore"><summary>All upgrades<span class="hint" id="puMoreN"></span></summary><div class="list" id="puAll"></div></details>
+    <details class="more" id="puDone"><summary>Bought<span class="hint" id="puDoneN"></span></summary><div class="list" id="puBought"></div></details>
   </section>
 
   <section id="v-rd" hidden>
@@ -584,7 +595,10 @@ const TAB_OPEN=Object.fromEntries(TABS.map(([v,,f])=>[v,f]));
 const badge=(v,on)=>set($('n-'+v),(on||$('t-'+v).classList.contains('new'))&&TAB_OPEN[v]()?'!':''); // a newly unlocked menu also gets one
 // true when something on the list has not been there since the menu was last opened
 const seenB={};
-function fresh(v,keys){const s=seenB[v]||(seenB[v]=new Set());if(view===v){for(const k of keys)s.add(k);return false}return keys.some(k=>!s.has(k))}
+// "!" for something new to buy. Seen items are forgotten once they stop being available (cash spent, company
+// sold), so the same upgrade affordable again later shows the alert again.
+function fresh(v,keys){const s=seenB[v]||(seenB[v]=new Set()),now=new Set(keys);for(const k of s)if(!now.has(k))s.delete(k);
+  if(view===v){for(const k of keys)s.add(k);return false}return keys.some(k=>!s.has(k))}
 function tabs(){
   // Locked systems show only "Locked": what opens them is left for the player to discover.
   for(const[v,l,f]of TABS){
@@ -668,6 +682,14 @@ const item=(ic,title,desc,right,lock)=>`<div class="item${lock?' lock':''}"><div
 const btn=(attr,label,dis,cls='')=>`<button class="btn ${cls}" ${attr} ${dis?'disabled':''}>${label}</button>`;
 function paint(id,key,html){if(lk[id]!==key){lk[id]=key;$(id).innerHTML=html()}}
 
+// "All upgrades" (the ones past the short list) and "Bought", each collapsed until opened
+function moreList(k,rest,got,key,row,doneRow){
+  $(k+'More').hidden=!rest.length;set($(k+'MoreN'),num(rest.length)+' more');
+  $(k+'Done').hidden=!got.length;set($(k+'DoneN'),num(got.length));
+  if($(k+'More').open)paint(k+'All',rest.map(key).join()+S.notation,()=>rest.map(row).join(''));else if(lk[k+'All']){delete lk[k+'All'];$(k+'All').innerHTML=''}
+  if($(k+'Done').open)paint(k+'Bought',got.length+S.notation,()=>got.map(doneRow).join(''));else if(lk[k+'Bought']){delete lk[k+'Bought'];$(k+'Bought').innerHTML=''}
+}
+for(const id of ['upMore','upDone','puMore','puDone'])$(id).addEventListener('toggle',()=>lists());
 function lists(){
   tabs();
   // running contracts in the header, so they can be followed from any page
@@ -693,7 +715,11 @@ function lists(){
 
   if(view==='up'){
     const ups=UP.filter(u=>!UPS.has(u.id)).slice(0,14);
-    paint('upList','u'+ups.map(u=>u.id+(u.cost<=S.cash)).join()+S.notation,()=>ups.map(u=>item(u.b>=0?B[u.b].ic:u.b===-1?'host':'shield',u.name,u.d,btn(`data-up="${u.id}"`,money(u.cost),u.cost>S.cash))).join('')||'<p class="lead">Every upgrade bought.</p>');
+    const uIc=u=>u.b>=0?B[u.b].ic:u.b===-1?'host':'shield',uRow=u=>item(uIc(u),u.name,u.d,btn(`data-up="${u.id}"`,money(u.cost),u.cost>S.cash));
+    paint('upList','u'+ups.map(u=>u.id+(u.cost<=S.cash)).join()+S.notation,()=>ups.map(uRow).join('')||'<p class="lead">Every upgrade bought.</p>');
+    // the full lists sit in collapsed sections and are only drawn while open
+    const rest=UP.filter(u=>!UPS.has(u.id)).slice(14),got=UP.filter(u=>UPS.has(u.id));
+    moreList('up',rest,got,u=>u.id+(u.cost<=S.cash),uRow,u=>item(uIc(u),u.name,u.d,'<span class="done">Bought</span>'));
   }
   if(view==='pat'){
     set($('pClaim'),'+'+num(cl));set($('pHave'),num(held()));set($('pBonus'),pctTxt(pb()));
@@ -708,7 +734,10 @@ function lists(){
     const fileShow=!OPEN.ipo()&&S.patents>=T.ipoFile/100;$('ipoFile').hidden=!fileShow;
     if(fileShow)paint('ipoFile','f'+(held()>=T.ipoFile)+S.notation,()=>item('deal','File for an IPO','Opens the IPO menu for good, where you take the company public for shares that multiply all profit. The first share needs '+num(T.ipoNeed/2**sl('shares'))+' patents earned in one era.',btn('data-file="1"',num(T.ipoFile)+' patents',held()<T.ipoFile)));
     const avail=held(),pus=PU.filter(p=>!PUS.has(p.id)).slice(0,12);
-    paint('puList','p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation,()=>pus.map(p=>item(p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum',p.name,p.d,btn(`data-pu="${p.id}"`,num(p.cost)+' patents',p.cost>avail))).join(''));
+    const pIc=p=>p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum',pRow=p=>item(pIc(p),p.name,p.d,btn(`data-pu="${p.id}"`,num(p.cost)+' patents',p.cost>avail));
+    paint('puList','p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation,()=>pus.map(pRow).join('')||'<p class="lead">Every patent upgrade bought.</p>');
+    const rest=PU.filter(p=>!PUS.has(p.id)).slice(12),got=PU.filter(p=>PUS.has(p.id));
+    moreList('pu',rest,got,p=>p.id+(p.cost<=avail),pRow,p=>item(pIc(p),p.name,p.d,'<span class="done">Bought</span>'));
   }
   if(view==='rd'){
     set($('rpHave'),num(S.rp));set($('rpRate'),num(rpRate())+'/s');set($('rpDone'),S.rd.length+' of '+RD.length);
