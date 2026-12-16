@@ -732,7 +732,7 @@ function lists(){
     $('buyCheapPU').disabled=!cheapPU().length;
     // filing for an IPO shows up once this era's patents reach 1% of its price
     const fileShow=!OPEN.ipo()&&S.patents>=T.ipoFile/100;$('ipoFile').hidden=!fileShow;
-    if(fileShow)paint('ipoFile','f'+(held()>=T.ipoFile)+S.notation,()=>item('deal','File for an IPO','Opens the IPO menu for good, where you take the company public for shares that multiply all profit. The first share needs '+num(T.ipoNeed/2**sl('shares'))+' patents earned in one era.',btn('data-file="1"',num(T.ipoFile)+' patents',held()<T.ipoFile)));
+    if(fileShow)paint('ipoFile','f'+(held()>=T.ipoFile)+S.notation,()=>item('deal','File for an IPO','Opens the IPO menu for good, where you take the company public for shares that multiply all profit. The first share needs '+num(sharesAt(1))+' patents earned in one era.',btn('data-file="1"',num(T.ipoFile)+' patents',held()<T.ipoFile)));
     const avail=held(),pus=PU.filter(p=>!PUS.has(p.id)).slice(0,12);
     const pIc=p=>p.type==='biz'?B[p.b].ic:p.type==='speed'?'ai':p.type==='pct'?'shield':'quantum',pRow=p=>item(pIc(p),p.name,p.d,btn(`data-pu="${p.id}"`,num(p.cost)+' patents',p.cost>avail));
     paint('puList','p'+pus.map(p=>p.id+(p.cost<=avail)).join()+S.notation,()=>pus.map(pRow).join('')||'<p class="lead">Every patent upgrade bought.</p>');
@@ -760,7 +760,7 @@ function lists(){
     const sg=sharesFor(S.patents);
     set($('iGain'),'+'+num(sg));set($('iHave'),num(S.shares));set($('iBonus'),'×'+num(1+S.shares));
     // progress from the patents that gave the current share count to the next share
-    const at=g=>g<1?0:T.ipoNeed*(g/2**sl('shares'))**(1/T.shExp),need=at(sg+1),from=at(sg);
+    const need=sharesAt(sg+1),from=sharesAt(sg);
     $('iProg').style.width=Math.max(0,Math.min(100,(S.patents-from)/(need-from)*100))+'%';
     set($('iTxt'),(sg<1?'First share':'Share '+num(sg+1))+' at '+num(need)+' patents earned this era: '+num(S.patents)+' so far ('+Math.floor(Math.min(1,S.patents/need)*100)+'%). Patents come from selling the company.');
     $('ipo').disabled=sg<1;

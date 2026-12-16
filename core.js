@@ -77,7 +77,8 @@ const T = {
   puBiz: 80, puBizStep: 1.8,       // per-business patent upgrade costs
   rpK: .008,                       // research per second scale
   ipoNeed: 1e20, shExp: .3,         // shares = (era patents / ipoNeed) ^ shExp
-  ipoFile: 1e18,                    // patents to file for an IPO (opens the IPO menu)
+  ipoFirst: 1e18,                   // the first IPO of the game gives 1 share from here, so the last stretch before it is shorter
+  ipoFile: 1e16,                    // patents to file for an IPO (opens the IPO menu)
 };
 
 // ---------- patent upgrades (cost patents; reset on IPO) ----------
@@ -400,7 +401,10 @@ const repGain = () => (evKind('rep') ? 2 : 1) * (rd('r4') ? 2 : 1) * (1 + S.allo
 const pMul = () => (rd('l1') ? 1.5 : 1) * (rd('l3') ? 2 : 1) * (rd('x3') ? 5 : 1) * (perk(200) ? 2 : 1) * (1 + S.alloc.l / 4) * 1.25 ** ml('draft') * (1 + lg(S.rep) / 4) * 10 ** sl('patent');
 const patentsFor = e => Math.floor(T.pK * (e / T.pBase) ** T.pExp * pMul());
 const claim = () => Math.max(0, patentsFor(S.cyc) - S.patents);
-const sharesFor = p => Math.floor((p / T.ipoNeed) ** T.shExp * 2 ** sl('shares'));
+const sharesFor = p => Math.max(firstIpo() && p >= T.ipoFirst ? 1 : 0, Math.floor((p / T.ipoNeed) ** T.shExp * 2 ** sl('shares')));
+const firstIpo = () => S.ipos === 0 && S.sing === 0;
+// patents this era needed for g shares
+const sharesAt = g => g < 1 ? 0 : g === 1 && firstIpo() ? Math.min(T.ipoFirst, T.ipoNeed / 2 ** (sl('shares') / T.shExp)) : T.ipoNeed * (g / 2 ** sl('shares')) ** (1 / T.shExp);
 const rpMul = () => (rd('r1') ? 2 : 1) * (rd('r2') ? 3 : 1) * (rd('r3') ? 5 : 1) * (rd('r5') ? 10 : 1) * (rd('x4') ? 100 : 1) * (1 + Math.sqrt(S.rep) / 10) * (1 + S.alloc.r) * 1.5 ** ml('code') * (perk(1e4) ? 10 : 1) * (1 + lg(S.shares));
 const rpRate = () => OPEN.rd() ? (evKind('rp') ? 3 : 1) * T.rpK * (1 + lg(held())) * (1 + lg(ips()) / 8) * rpMul() : 0;
 const cores = () => S.racks;
