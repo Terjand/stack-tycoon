@@ -376,6 +376,7 @@ body.shake .app{animation:shake .9s}
       <div><b id="repEff">×1</b><span>Profit from reputation</span></div>
       <div><b id="cSlots">0 / 1</b><span>Contracts in progress</span></div>
     </div>
+    <div class="rowbtns" id="lAutoCon" hidden><label class="tg"><input type="checkbox" id="autoCon" data-auto="autoCon"><i></i>Account manager: pick contracts automatically</label><span class="qi" tabindex="0" data-tip="When a contract slot is free, takes the offer that pays the most reputation for how hard it is. Unlocked by the Account manager perk (5 shares)." aria-label="About the account manager">?</span></div>
     <h2 class="s">In progress</h2>
     <div class="list" id="actList" style="margin-bottom:22px"></div>
     <h2 class="s">Offers</h2>
@@ -709,7 +710,7 @@ function lists(){
   badge('up',fresh('up',UP.filter(u=>!UPS.has(u.id)&&u.cost<=S.cash).map(u=>u.id)));
   badge('pat',cl>=saleGoal(held())||fresh('pat',!OPEN.ipo()&&held()>=T.ipoFile?['file']:[]));
   badge('rd',fresh('rd',RD.filter(r=>rdAvail(r)&&r.cost<=S.rp).map(r=>r.id)));
-  badge('con',S.active.length<cSlots()&&S.offers.length>0);
+  badge('con',S.active.length<cSlots()&&S.offers.length>0&&!(perk(5)&&S.autoCon));
   badge('ipo',sharesFor(S.patents)>=Math.max(1,S.shares)||fresh('ipo',PERK.filter(p=>perk(p[0])).map(p=>'k'+p[0])));
   badge('clu',fresh('clu',[...(rackCost()<=S.cash?['rack'+S.racks]:[]),...(freeCores()>0?['core'+S.racks]:[])]));
   badge('ai',OPEN.ai()&&S.train.length<tSlots());
@@ -752,6 +753,7 @@ function lists(){
     if(document.activeElement!==$('autoSellX'))$('autoSellX').value=S.autoSellX;
   }
   if(view==='con'){
+    $('lAutoCon').hidden=!perk(5);$('autoCon').checked=S.autoCon;
     set($('repHave'),num(S.rep));set($('repEff'),'×'+num(repProfit()));set($('cSlots'),S.active.length+' / '+cSlots());
     const desc=c=>c.re?'Your company changed: a new target is set one minute into the new run, for the time left':c.k==='units'?'Reach '+intf(c.target)+' '+B[c.i].n+' units (you have '+intf(S.owned[c.i])+')':'Earn '+money(c.target)+' after accepting';
     $('actList').innerHTML=S.active.map(c=>{const p=Math.max(0,cProg(c));return item(c.k==='units'?B[c.i].ic:'deal',(c.k==='units'?B[c.i].n+' expansion':'Revenue target')+': +'+num(Math.round(c.reward*repGain()))+' reputation',desc(c)+'<span class="prog" style="display:block"><i style="width:'+Math.min(100,p*100)+'%"></i></span>','<span class="done">'+dur(Math.max(0,(c.until-NOW())/1e3))+' left</span>')}).join('')||'<p class="hint">No contract in progress. Accept an offer below.</p>';

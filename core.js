@@ -135,6 +135,7 @@ const RDI = Object.fromEntries(RD.map(r => [r.id, r]));
 // ---------- shareholder perks (by shares held; never spent) ----------
 const PERK = [
   [3, 'Seed capital', 'Start every run with $1.00 M cash'],
+  [5, 'Account manager', 'Contracts can be picked automatically (toggle on the Contracts page)'],
   [10, 'Turnkey ops', 'Start every run with sysadmins for your first three businesses'],
   [20, 'Bug triage bot', 'Bug reports show up twice as often'],
   [35, 'Auto-procurement', 'Upgrades buy themselves as soon as you can afford them'],
@@ -215,7 +216,7 @@ const DEF = () => ({
   rp: 0, rd: [], autoBuy: true, autoUp: false, autoMgr: false, autoSell: false, autoSellX: 1,
   rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
-  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
+  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, autoCon: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
   msT: {}, achT: {}, // when milestones (this run) and achievements were reached
   ipoFiled: false, // filed for an IPO (spent patents to open the IPO menu)
   lol: 0, // times the light-mode button was pressed
@@ -663,11 +664,18 @@ function tick() {
   if ((rd('a3') || perk(35)) && S.autoUp) buyAllUp();
   if (rd('a4') && S.autoSell && claim() >= Math.max(10, held() * S.autoSellX)) sell();
   if (sl('autoipo') && S.autoIpo && sharesFor(S.patents) >= Math.max(1, S.shares)) ipo();
-  contracts(); events(); checkAch();
+  contracts(); if (perk(5) && S.autoCon) autoAccept(); events(); checkAch();
+}
+// Account manager: fills free contract slots with the offer that pays the most reputation for how hard it is
+function autoAccept() {
+  while (S.active.length < cSlots() && S.offers.length && !cSettling()) {
+    let best = 0; S.offers.forEach((o, j) => { const b = S.offers[best]; if (o.reward / o.hard > b.reward / b.hard) best = j; });
+    if (!accept(best)) break;
+  }
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoCon', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };
