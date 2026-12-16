@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.10'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.11'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -241,7 +241,7 @@ const OPEN = {
   pat: () => S.runs > 0 || S.patents > 0 || S.ipos > 0 || S.sing > 0 || claim() >= 10,
   rd: () => S.runs > 0 || S.ipos > 0 || S.sing > 0,
   con: () => S.runs >= 5 || S.ipos > 0 || S.sing > 0,
-  ipo: () => S.patents >= T.ipoNeed / 10 || S.ipos > 0 || S.sing > 0,
+  ipo: () => sharesFor(S.patents) >= 1 || S.ipos > 0 || S.sing > 0, // opens when the first share is ready
   clu: () => S.ipos > 0 || S.sing > 0,
   ai: () => S.ipos >= 3 || S.sing > 0,
   sing: () => S.ipos >= 5 || S.sing > 0,
@@ -250,7 +250,7 @@ const UNLOCKS = [
   ['pat', 'Patents', () => 'Earn ' + money(T.pBase * (10 / T.pK) ** (1 / T.pExp)) + ' in one era'],
   ['rd', 'R&D lab', () => 'Sell the company once'],
   ['con', 'Contracts', () => 'Sell the company 5 times (' + Math.min(S.runs, 5) + ' of 5)'],
-  ['ipo', 'IPO', () => 'Earn ' + num(T.ipoNeed / 10) + ' patents in one era'],
+  ['ipo', 'IPO', () => 'Earn ' + num(T.ipoNeed / 2 ** sl('shares')) + ' patents in one era'],
   ['clu', 'Cluster', () => 'Go public once'],
   ['ai', 'AI training', () => 'Go public 3 times (' + Math.min(S.ipos, 3) + ' of 3)'],
   ['sing', 'Singularity', () => 'Go public 5 times (' + Math.min(S.ipos, 5) + ' of 5)'],
