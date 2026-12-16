@@ -392,6 +392,7 @@ body.shake .app{animation:shake .9s}
     </div>
     <div class="prog" style="height:10px"><i id="iProg" style="width:0"></i></div>
     <p class="hint" id="iTxt"></p>
+    <p class="hint" id="iAfter"></p>
     <div class="rowbtns"><button class="btn" id="ipo">Go public</button><label for="autoIpo" id="lAutoIpo" hidden><input type="checkbox" id="autoIpo" data-auto="autoIpo"> Go public automatically when it would double my shares</label></div>
     <h2 class="s">Shareholder perks</h2>
     <p class="lead">Unlocked by the number of shares you hold. Nothing is spent.</p>
@@ -764,6 +765,13 @@ function lists(){
     $('iProg').style.width=Math.max(0,Math.min(100,(S.patents-from)/(need-from)*100))+'%';
     set($('iTxt'),(sg<1?'First share':'Share '+num(sg+1))+' at '+num(need)+' patents earned this era: '+num(S.patents)+' so far ('+Math.floor(Math.min(1,S.patents/need)*100)+'%). Patents come from selling the company.');
     $('ipo').disabled=sg<1;
+    // what going public gives and what it costs
+    if(sg>=1){const a=1+S.shares,b=1+S.shares+sg,nk=PERK.filter(([n])=>S.shares<n&&S.shares+sg>=n).map(p=>p[1]);
+      set($('iAfter'),'Going public now: profit from shares ×'+num(a)+' → ×'+num(b)+' ('+(b/a>=10?'×'+num(b/a):'+'+num((b/a-1)*100)+'%')+')'
+        +(nk.length?'. Unlocks '+nk.join(', '):'')
+        +'. You give up this era\'s patents and their '+pctTxt(pb())+' bonus, but shares stay for good.'
+        +(sg<S.shares?' Going public pays off best once it at least doubles your shares (+'+num(S.shares)+'). The "!" on IPO shows when it does.':''))}
+    else set($('iAfter'),'');
     $('lAutoIpo').hidden=!sl('autoipo');$('autoIpo').checked=S.autoIpo;
     paint('perkList','i'+S.shares+S.notation,()=>PERK.map(([n,t,d])=>item(perk(n)?'sat':'shield',t,d,'<span class="done">'+(perk(n)?'Active':num(n)+' shares')+'</span>',!perk(n))).join(''));
   }
