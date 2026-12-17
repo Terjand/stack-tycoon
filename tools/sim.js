@@ -6,9 +6,35 @@ const days = +(process.argv[2] || 30), preset = process.argv[3] || 'new', verbos
 
 const ctx = { console };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + `
+// playerBuy: how the bot buys by hand (the cheapest milestone, else single units), before auto-buy is researched
+const PLAYER_BUY = `
+function playerBuy() {
+  let bought = 0, res = 0;
+  // unit contracts come first, and their cost is kept aside until it can be paid
+  for (const c of S.active) if (c.k === 'units' && !c.re && S.owned[c.i] < c.target) {
+    const k = c.target - S.owned[c.i], m = cost(c.i, k);
+    if (m <= S.cash - res) { buyN(c.i, k, true); bought++; } else res += m;
+  }
+  for (let n = 0; n < 60; n++, bought++) {
+    let best = -1, bc = Infinity, bk = 0;
+    for (let i = 0; i < N; i++) {
+      const o = S.owned[i], nx = MS.find(t => t > o), k = nx ? nx - o : 1, c = cost(i, k);
+      if (c < bc) { bc = c; best = i; bk = k; }
+    }
+    if (best < 0 || bc > S.cash - res) {
+      // can't reach the next milestone anywhere: buy the cheapest single unit instead
+      let b1 = -1, c1 = Infinity;
+      for (let i = 0; i < N; i++) { const c = cost(i, 1); if (c < c1) { c1 = c; b1 = i; } }
+      if (b1 < 0 || c1 > (S.cash - res) * .5) break;
+      buyN(b1, 1, true);
+    } else buyN(best, bk, true);
+  }
+  if (bought) recalc();
+}
+`;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + PLAYER_BUY + `
 globalThis.G = { get S() { return S; }, get PCT() { return PCT; }, T, setNow: f => { NOW = f; }, setRand: f => { RAND = f; },
-  reset: () => { S = DEF(); sync(); }, buildPU, sync, recalc, step, tick, autoBuy, buyAllUp, hire, buyPU, PU, RD, buyRD, rdAvail,
+  reset: () => { S = DEF(); sync(); }, buildPU, sync, recalc, step, tick, autoBuy, playerBuy, buyAllUp, hire, buyPU, PU, RD, buyRD, rdAvail,
   claim, held, sell, buyN, cost, ipo, fileIpo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
   freeCores, WL, SU, buySU, sl, pb, rpRate, num, dur, tSlots, sigmaFor, pay, cyc, B, NAT, DM, setMkt: v => { MKT_ON = v; }, updMarket, get curPhase() { return curPhase; }, MARKET };`, ctx);
 const G = ctx.G;
@@ -71,7 +97,7 @@ while (t < end) {
   if (t - lastClick >= 2) { lastClick = t; for (let i = 0; i < 10; i++) if (S.owned[i] && !S.mgr[i]) S.run[i] = true; }
   for (let i = 0; i < 10; i++) if (S.owned[i]) G.hire(i);
   G.buyAllUp();
-  G.autoBuy();
+  if (G.S.rd.includes('a2') && G.S.autoBuy) G.autoBuy(); else G.playerBuy();
   const h = G.held();
   for (const p of G.PU) {
     if (G.S.pu.includes(p.id)) continue;

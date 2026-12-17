@@ -143,7 +143,7 @@ const PERK = [
   [80, 'Hype machine', 'Market events last 50% longer'],
   [120, 'Full staff', 'Start every run with every sysadmin hired'],
   [200, 'Angel network', 'Patents gained ×2'],
-  [400, 'Head start', 'Start every run with $1.00 T cash'],
+  [400, 'Market analyst', 'Auto-buy businesses goes for in-demand businesses first'],
   [700, 'Lab endowment', 'Automation research survives an IPO'],
   [1000, 'Rolodex', 'One more contract slot'],
   [2500, 'Patent vault', 'Keep 1% of your patents through an IPO'],
@@ -559,19 +559,17 @@ function autoBuy() {
     const k = c.target - S.owned[c.i], m = cost(c.i, k);
     if (m <= S.cash - res) { buyN(c.i, k, true); bought++; } else res += m;
   }
+  // only whole steps: opening a business (its first unit) or buying up to its next milestone.
+  // Cheapest step first; with the Market analyst perk, in-demand businesses go first when affordable.
+  const rank = perk(400) ? i => inDemand(i) : () => 0;
   for (let n = 0; n < 60; n++, bought++) {
-    let best = -1, bc = Infinity, bk = 0;
+    let best = -1, bc = Infinity, bk = 0, br = -1;
     for (let i = 0; i < N; i++) {
-      const o = S.owned[i], nx = MS.find(t => t > o), k = nx ? nx - o : 1, c = cost(i, k);
-      if (c < bc) { bc = c; best = i; bk = k; }
+      const o = S.owned[i], nx = MS.find(t => t > o), k = o === 0 ? 1 : nx ? nx - o : 1, c = cost(i, k), r = c <= S.cash - res ? rank(i) : -1;
+      if (r > br || (r === br && c < bc)) { br = r; bc = c; best = i; bk = k; }
     }
-    if (best < 0 || bc > S.cash - res) {
-      // can't reach the next milestone anywhere: buy the cheapest single unit instead
-      let b1 = -1, c1 = Infinity;
-      for (let i = 0; i < N; i++) { const c = cost(i, 1); if (c < c1) { c1 = c; b1 = i; } }
-      if (b1 < 0 || c1 > (S.cash - res) * .5) break;
-      buyN(b1, 1, true);
-    } else buyN(best, bk, true);
+    if (best < 0 || bc > S.cash - res) break;
+    buyN(best, bk, true);
   }
   if (bought) recalc();
 }
@@ -682,7 +680,7 @@ const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o
 function newRun(keep) {
   cRescale(); // reads the old run's numbers, so before the reset
   S = Object.assign(DEF(), keep);
-  if (perk(5000)) S.cash = 1e24; else if (perk(400)) S.cash = 1e12; else if (perk(3)) S.cash = 1e6;
+  if (perk(5000)) S.cash = 1e24; else if (perk(3)) S.cash = 1e6;
   if (sl('start')) { S.owned.fill(100); S.mgr.fill(true); }
   if (perk(50)) for (let i = 0; i < 5; i++) S.owned[i] = Math.max(S.owned[i], 25);
   if (perk(120)) S.mgr.fill(true); else if (perk(10)) for (let i = 0; i < 3; i++) S.mgr[i] = true;
