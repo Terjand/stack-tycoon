@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.16'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.17'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -138,7 +138,7 @@ const PERK = [
   [5, 'Account manager', 'Contracts can be picked automatically (toggle on the Contracts page)'],
   [10, 'Turnkey ops', 'Start every run with sysadmins for your first three businesses'],
   [20, 'Bug triage bot', 'Bug reports show up twice as often'],
-  [35, 'Auto-procurement', 'Upgrades buy themselves as soon as you can afford them'],
+  [35, 'Lab charter', 'Everything you research in the R&D lab survives an IPO (research points still reset)'],
   [50, 'Franchise kit', 'Start every run with 25 of each of the first five businesses'],
   [80, 'Hype machine', 'Market events last 50% longer'],
   [120, 'Full staff', 'Start every run with every sysadmin hired'],
@@ -661,7 +661,7 @@ function checkAch() {
 function tick() {
   if (rd('a1') && S.autoMgr) for (let i = 0; i < N; i++) if (S.owned[i]) hire(i);
   if (rd('a2') && S.autoBuy) autoBuy();
-  if ((rd('a3') || perk(35)) && S.autoUp) buyAllUp();
+  if (rd('a3') && S.autoUp) buyAllUp();
   if (rd('a4') && S.autoSell && claim() >= Math.max(10, held() * S.autoSellX)) sell();
   if (sl('autoipo') && S.autoIpo && sharesFor(S.patents) >= Math.max(1, S.shares)) ipo();
   contracts(); if (perk(5) && S.autoCon) autoAccept(); events(); checkAch();
@@ -699,6 +699,7 @@ function ipo() {
   const g = sharesFor(S.patents); if (g < 1 || !OPEN.ipo()) return 0;
   const k = pick(KEEP_IPO);
   if (sl('keeprd')) { k.rd = S.rd; k.rp = S.rp; }
+  else if (perk(35)) k.rd = S.rd;
   else if (perk(700)) k.rd = S.rd.filter(id => id[0] === 'a');
   if (perk(2500)) k.patents = Math.floor(held() * .01);
   newRun({ ...k, shares: S.shares + g, ipos: S.ipos + 1 });

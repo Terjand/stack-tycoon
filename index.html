@@ -652,7 +652,7 @@ function frame(){
   $('mkt').hidden=curPhase<0;
   if(curPhase>=0){const m=MARKET[curPhase],names=[m.lead,...m.rel.map(x=>x[0])].filter(i=>S.owned[i]).map(i=>B[i].n);set($('mktN'),m.n);set($('mktD'),m.d+(names.length?' In demand: '+names.join(', ')+'.':''))}
   if(eo){const x=EV[S.ev.k];set($('evN'),x.n);set($('evD'),x.d);set($('evT'),dur((S.ev.until-NOW())/1e3)+' left')}
-  const hasA=k=>!k||(k==='a3'?rd('a3')||perk(35):rd(k));
+  const hasA=k=>!k||rd(k);
   for(const l of document.querySelectorAll('.tg[data-need]')){l.hidden=!hasA(l.dataset.need);const c=l.firstElementChild;if(c.checked!==S[c.dataset.auto])c.checked=S[c.dataset.auto]}
   if(view!=='biz')return;
   for(let i=0;i<N;i++){
@@ -746,9 +746,9 @@ function lists(){
     set($('rpHave'),num(S.rp));set($('rpRate'),num(rpRate())+'/s');set($('rpDone'),S.rd.length+' of '+RD.length);
     const brs=[...new Set(RD.map(r=>r.br))];
     paint('rdTree','r'+S.rd.join()+RD.map(r=>r.cost<=S.rp).join()+S.notation,()=>brs.map(b=>`<div class="col"><h3>${b}</h3>${RD.filter(r=>r.br===b).map(r=>{const got=rd(r.id),av=rdAvail(r);return `<div class="node ${got?'got':av?'':'no'}"><h4>${r.n}</h4><p>${r.d}</p>${got?'':btn(`data-rd="${r.id}"`,av?num(r.cost)+' research':'Needs '+RDI[r.req].n,!av||r.cost>S.rp)}</div>`}).join('')}</div>`).join(''));
-    const anyA=rd('a1')||rd('a2')||rd('a3')||rd('a4')||perk(35);
+    const anyA=rd('a1')||rd('a2')||rd('a3')||rd('a4');
     $('autoBox').hidden=!anyA;
-    $('lAutoMgr').hidden=!rd('a1');$('lAutoBuy').hidden=!rd('a2');$('lAutoUp').hidden=!(rd('a3')||perk(35));$('lAutoSell').hidden=!rd('a4');
+    $('lAutoMgr').hidden=!rd('a1');$('lAutoBuy').hidden=!rd('a2');$('lAutoUp').hidden=!rd('a3');$('lAutoSell').hidden=!rd('a4');
     for(const k of['autoMgr','autoBuy','autoUp','autoSell'])$(k).checked=S[k];
     if(document.activeElement!==$('autoSellX'))$('autoSellX').value=S.autoSellX;
   }
@@ -871,7 +871,7 @@ $('buyCheapPU').onclick=()=>{let n=0;for(const p of cheapPU())if(buyPU(p))n++;if
 $('buyAllUp').onclick=()=>{const n=buyAllUp();if(n){toast('Bought '+n+' upgrade'+(n>1?'s':''));sound('up')}lists()};
 $('rack').onclick=()=>{if(buyRack()){toast('Rack '+S.racks+' installed: one more core to assign');sound('up')}lists()};
 $('sell').onclick=()=>{const c=claim();if(c<1)return;modal('Sell the company?','You file '+num(c)+' patents and restart with one help desk.\nResets: cash, businesses, sysadmins, upgrades.\nKeeps: patents, patent upgrades, research, reputation, contracts, shares, racks.','Sell and restart',()=>{sell();sound('sell');toast('Company sold. '+num(c)+' patents filed.');lists()})};
-$('ipo').onclick=()=>{const g=sharesFor(S.patents);if(g<1)return;modal('Take the company public?','You gain '+num(g)+' shares.\nResets: everything a sale resets, plus patents, patent upgrades and the R&D lab'+(perk(700)||sl('keeprd')?' (some research is kept by your perks)':'')+'.\nKeeps: shares, reputation, racks, AI models, achievements.','Ring the bell',()=>{ipo();sound('ipo');toast('IPO complete: '+num(g)+' shares issued.');show('biz')})};
+$('ipo').onclick=()=>{const g=sharesFor(S.patents);if(g<1)return;modal('Take the company public?','You gain '+num(g)+' shares.\nResets: everything a sale resets, plus patents, patent upgrades and the R&D lab'+(sl('keeprd')?' (your R&D and research points are kept)':perk(35)?' (your R&D is kept, research points reset)':perk(700)?' (some research is kept by your perks)':'')+'.\nKeeps: shares, reputation, racks, AI models, achievements.','Ring the bell',()=>{ipo();sound('ipo');toast('IPO complete: '+num(g)+' shares issued.');show('biz')})};
 $('singBtn').onclick=()=>{const g=sigmaFor();if(g<1)return;modal('Trigger the Singularity?','You gain '+num(g)+' singularity points.\nResets: almost everything, including shares, reputation, racks and research.\nKeeps: achievements, AI model levels, singularity points and upgrades, stats.','Begin again',()=>{singularity();sound('sing');toast('Singularity reached. '+num(g)+' points.');show('biz')})};
 $('notation').onchange=e=>{S.notation=e.target.value;for(const k in lk)delete lk[k]};
 $('sound').onchange=e=>{S.sound=e.target.checked;makeAC();sound('buy')};
