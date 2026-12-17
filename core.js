@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.17'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.18'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -144,7 +144,7 @@ const PERK = [
   [120, 'Full staff', 'Start every run with every sysadmin hired'],
   [200, 'Angel network', 'Patents gained ×2'],
   [400, 'Market analyst', 'Auto-buy businesses goes for in-demand businesses first'],
-  [700, 'Lab charter', 'Everything you research in the R&D lab survives an IPO (research points still reset)'],
+  [700, 'Lab charter', 'The R&D lab is left untouched by an IPO: research and research points are kept'],
   [1000, 'Rolodex', 'One more contract slot'],
   [2500, 'Patent vault', 'Keep 1% of your patents through an IPO'],
   [5000, 'Founders’ circle', 'Start every run with $1.00 Sp cash'],
@@ -696,8 +696,7 @@ function fileIpo() { if (OPEN.ipo() || held() < T.ipoFile) return false; S.spent
 function ipo() {
   const g = sharesFor(S.patents); if (g < 1 || !OPEN.ipo()) return 0;
   const k = pick(KEEP_IPO);
-  if (sl('keeprd')) { k.rd = S.rd; k.rp = S.rp; }
-  else if (perk(700)) k.rd = S.rd;
+  if (sl('keeprd') || perk(700)) { k.rd = S.rd; k.rp = S.rp; }
   else if (perk(35)) k.rd = S.rd.filter(id => id[0] === 'a');
   if (perk(2500)) k.patents = Math.floor(held() * .01);
   newRun({ ...k, shares: S.shares + g, ipos: S.ipos + 1 });
