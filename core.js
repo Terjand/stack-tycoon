@@ -117,6 +117,7 @@ const RD = [
   ['a2', 'Automation', 'Purchase scripts', 'Businesses are bought automatically', 1500, 'a1'],
   ['a3', 'Automation', 'Upgrade bot', 'Upgrades are bought automatically', 2e4, 'a2'],
   ['a4', 'Automation', 'Exit planner', 'Sells the company automatically at a patent target you set', 3e5, 'a3'],
+  ['a5', 'Automation', 'Patent agent', 'Patent upgrades under 1% of your patents are bought automatically', 5e6, 'a4'],
   ['r1', 'Research', 'Lab assistants', 'Research ×2', 80, null],
   ['r2', 'Research', 'Peer review', 'Research ×3', 2e3, 'r1'],
   ['r3', 'Research', 'Research grants', 'Research ×5', 3e4, 'r2'],
@@ -136,6 +137,7 @@ const RDI = Object.fromEntries(RD.map(r => [r.id, r]));
 const PERK = [
   [3, 'Seed capital', 'Start every run with $1.00 M cash'],
   [5, 'Account manager', 'Contracts can be picked automatically (toggle on the Contracts page)'],
+  [15, 'Research director', 'R&D research can be bought automatically, cheapest first (toggle on the R&D page)'],
   [10, 'Turnkey ops', 'Start every run with sysadmins for your first three businesses'],
   [20, 'Bug triage bot', 'Bug reports show up twice as often'],
   [35, 'Lab endowment', 'Automation research survives an IPO'],
@@ -151,7 +153,9 @@ const PERK = [
   [1e4, 'Institutional backing', 'Research ×10'],
   [1e5, 'Blue chip', 'All profit ×1.00 M'],
 ];
-const perk = n => S.shares >= n;
+// Institutional memory (Singularity upgrade) keeps the automation perks after shares reset
+const MEMORY_PERKS = [5, 15, 35];
+const perk = n => S.shares >= n || (MEMORY_PERKS.includes(n) && sl('memory') > 0);
 
 // ---------- cluster (racks bought with cash; kept until the Singularity) ----------
 const WL = [
@@ -170,7 +174,7 @@ const MD = [
   ['draft', 'Patent drafter', 'Patents gained ×1.25 per level'],
   ['trend', 'Trend forecaster', 'Market events last 10% longer and arrive 10% sooner per level (up to double)'],
   ['auto', 'Ops autopilot', 'Every business 1.15× faster per level'],
-  ['infra', 'Infra planner', 'Racks cost ÷10 per level'],
+  ['infra', 'Infra planner', 'Racks cost ÷10 per level; level 5 unlocks the rack autobuyer'],
 ].map(a => ({ id: a[0], n: a[1], d: a[2] }));
 
 // ---------- Singularity upgrades (cost singularity points) ----------
@@ -183,6 +187,8 @@ const SU = [
   ['keeprd', 'Eternal research', 'R&D and research points survive an IPO', () => 3, 1],
   ['slot2', 'Second accelerator', 'Train two AI models at once', () => 4, 1],
   ['autoipo', 'Autonomous board', 'Lets you go public automatically when it would double your shares', () => 5, 1],
+  ['memory', 'Institutional memory', 'Automation research and the Account manager, Research director and Lab endowment perks survive a Singularity', () => 4, 1],
+  ['sched', 'Model scheduler', 'Lets AI training move on to your lowest-level model each time a model levels up', () => 3, 1],
 ].map(a => ({ id: a[0], n: a[1], d: a[2], cost: a[3], max: a[4] }));
 
 // ---------- market events ----------
@@ -216,7 +222,7 @@ const DEF = () => ({
   rp: 0, rd: [], autoBuy: true, autoUp: false, autoMgr: false, autoSell: false, autoSellX: 1,
   rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
-  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, autoCon: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
+  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, autoCon: false, autoPU: false, autoRD: false, autoRack: false, autoTrain: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
   msT: {}, achT: {}, // when milestones (this run) and achievements were reached
   ipoFiled: false, // filed for an IPO (spent patents to open the IPO menu)
   lol: 0, // times the light-mode button was pressed
@@ -484,7 +490,14 @@ function step(dt) {
     tr.p += dt * trainMul();
     let need = trainTime(ml(tr.id)), lv = 0;
     while (tr.p >= need && lv < 50) { tr.p -= need; S.ml[tr.id] = ml(tr.id) + 1; lv++; need = trainTime(ml(tr.id)); }
-    if (lv) { recalc(); HOOK.toast(MD.find(m => m.id === tr.id).n + ' reached level ' + ml(tr.id)); HOOK.snd('up'); }
+    if (lv) {
+      recalc(); HOOK.toast(MD.find(m => m.id === tr.id).n + ' reached level ' + ml(tr.id)); HOOK.snd('up');
+      // Model scheduler: move on to the lowest-level model that is not already training
+      if (sl('sched') && S.autoTrain) {
+        const low = MD.filter(m => !S.train.some(x => x.id === m.id)).sort((a, b) => ml(a.id) - ml(b.id))[0];
+        if (low && ml(low.id) < ml(tr.id)) { tr.id = low.id; tr.p = 0; }
+      }
+    }
   }
   if (S.cash > S.best) S.best = S.cash;
   if (S.cash > S.peak) S.peak = S.cash;
@@ -538,6 +551,22 @@ function hire(i) { if (S.mgr[i] || B[i].mc > S.cash) return false; S.cash -= B[i
 function buyPU(p) { if (!p || PUS.has(p.id) || p.cost > held()) return false; S.spent += p.cost; S.pu.push(p.id); PUS.add(p.id); recalc(); return true; }
 const rdAvail = r => !rd(r.id) && (!r.req || rd(r.req));
 function buyRD(r) { if (!r || !rdAvail(r) || r.cost > S.rp) return false; S.rp -= r.cost; S.rd.push(r.id); RDS.add(r.id); recalc(); return true; }
+const cheapPU = () => { const lim = held() * .01; return PU.filter(p => !PUS.has(p.id) && p.cost < lim).sort((a, b) => a.cost - b.cost); };
+const rackAuto = () => ml('infra') >= 5;
+// rack autobuyer: buys racks when affordable; new cores follow the current split (left free if nothing is assigned)
+function autoRacks() {
+  const tot = Object.values(S.alloc).reduce((a, b) => a + b, 0), share = { ...S.alloc };
+  let n = 0; while (n < 20 && buyRack()) n++;
+  if (!n || !tot) return;
+  for (let c = 0; c < n; c++) {
+    const all = S.racks - freeCores() + 1;
+    let best = null, gap = -Infinity;
+    for (const k in share) { const g = share[k] / tot * all - S.alloc[k]; if (g > gap) { gap = g; best = k; } }
+    S.alloc[best]++;
+  }
+  recalc();
+}
+function autoResearch() { for (let n = 0; n < 50; n++) { const r = RD.filter(r => rdAvail(r) && r.cost <= S.rp).sort((a, b) => a.cost - b.cost)[0]; if (!r || !buyRD(r)) break; } }
 function buyRack() { const c = rackCost(); if (c > S.cash) return false; S.cash -= c; S.racks++; return true; }
 function setAlloc(k, d) { d = d > 0 ? Math.min(d, freeCores()) : -Math.min(-d, S.alloc[k]); if (!d) return; S.alloc[k] += d; recalc(); }
 // every free core, spread as evenly as possible (leftovers go top of the list down)
@@ -661,6 +690,9 @@ function tick() {
   if (rd('a2') && S.autoBuy) autoBuy();
   if (rd('a3') && S.autoUp) buyAllUp();
   if (rd('a4') && S.autoSell && claim() >= Math.max(10, held() * S.autoSellX)) sell();
+  if (rd('a5') && S.autoPU) for (const p of cheapPU()) buyPU(p);
+  if (perk(15) && S.autoRD && OPEN.rd()) autoResearch();
+  if (rackAuto() && S.autoRack && OPEN.clu()) autoRacks();
   if (sl('autoipo') && S.autoIpo && sharesFor(S.patents) >= Math.max(1, S.shares)) ipo();
   contracts(); if (perk(5) && S.autoCon) autoAccept(); events(); checkAch();
 }
@@ -673,7 +705,7 @@ function autoAccept() {
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoCon', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoCon', 'autoPU', 'autoRD', 'autoRack', 'autoTrain', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };
@@ -697,7 +729,7 @@ function ipo() {
   const g = sharesFor(S.patents); if (g < 1 || !OPEN.ipo()) return 0;
   const k = pick(KEEP_IPO);
   if (sl('keeprd') || perk(700)) { k.rd = S.rd; k.rp = S.rp; }
-  else if (perk(35)) k.rd = S.rd.filter(id => id[0] === 'a');
+  else if (perk(35)) k.rd = S.rd.filter(id => id[0] === 'a'); // Lab endowment (also kept by Institutional memory)
   if (perk(2500)) k.patents = Math.floor(held() * .01);
   newRun({ ...k, shares: S.shares + g, ipos: S.ipos + 1 });
   return g;
@@ -705,7 +737,9 @@ function ipo() {
 function singularity() {
   const g = sigmaFor();
   if (g < 1) return 0;
-  newRun({ ...pick(KEEP_ALL), sigma: S.sigma + g, sigmaTot: S.sigmaTot + g, sing: S.sing + 1 });
+  const k = pick(KEEP_ALL);
+  if (sl('memory')) k.rd = S.rd.filter(id => id[0] === 'a'); // Institutional memory keeps the Automation research
+  newRun({ ...k, sigma: S.sigma + g, sigmaTot: S.sigmaTot + g, sing: S.sing + 1 });
   return g;
 }
 

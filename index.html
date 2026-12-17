@@ -342,7 +342,7 @@ body.shake .app{animation:shake .9s}
     <div class="list" id="ipoFile" style="margin-bottom:22px" hidden></div>
     <h2 class="s">Patent upgrades</h2>
     <p class="lead">Spending patents lowers the number you hold, and with it your patent bonus. Spend when the multiplier is worth more. Patent upgrades reset at an IPO.</p>
-    <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><span class="qi" tabindex="0" data-tip="Buys every patent upgrade that costs under 1% of the patents you hold.">?</span></div>
+    <div class="rowbtns"><button class="btn dark" id="buyCheapPU">Buy all cheap upgrades</button><label class="tg" data-need="a5" hidden><input type="checkbox" data-auto="autoPU"><i></i>Patent agent</label><span class="qi" tabindex="0" data-tip="Buys every patent upgrade that costs under 1% of the patents you hold.">?</span></div>
     <div class="list" id="puList"></div>
     <details class="more" id="puMore"><summary>All upgrades<span class="hint" id="puMoreN"></span></summary><div class="list" id="puAll"></div></details>
     <details class="more" id="puDone"><summary>Bought<span class="hint" id="puDoneN"></span></summary><div class="list" id="puBought"></div></details>
@@ -363,6 +363,8 @@ body.shake .app{animation:shake .9s}
         <label for="autoMgr" id="lAutoMgr"><input type="checkbox" id="autoMgr" data-auto="autoMgr"> Hire sysadmins</label>
         <label for="autoBuy" id="lAutoBuy"><input type="checkbox" id="autoBuy" data-auto="autoBuy"> Buy businesses</label>
         <label for="autoUp" id="lAutoUp"><input type="checkbox" id="autoUp" data-auto="autoUp"> Buy upgrades</label>
+        <label for="autoPU" id="lAutoPU"><input type="checkbox" id="autoPU" data-auto="autoPU"> Buy patent upgrades under 1% of patents</label>
+        <label for="autoRD" id="lAutoRD"><input type="checkbox" id="autoRD" data-auto="autoRD"> Buy research, cheapest first (Research director)</label>
         <label for="autoSell" id="lAutoSell"><input type="checkbox" id="autoSell" data-auto="autoSell"> Sell when new patents reach <input type="number" id="autoSellX" min="0.1" max="1000" step="0.1"> × patents held</label>
       </div>
     </div>
@@ -409,7 +411,7 @@ body.shake .app{animation:shake .9s}
       <div><b id="rkFree">0</b><span>Unassigned cores</span></div>
       <div><b id="rkCost">$0</b><span>Next rack</span></div>
     </div>
-    <div class="rowbtns"><button class="btn" id="rack">Buy a rack</button><button class="btn dark" id="coreAll">Add all</button><button class="btn dark" id="coreNone">Remove all</button><span class="qi" tabindex="0" data-tip="Add all spreads every free core evenly over the workloads. Remove all frees every core. On each workload, Max puts all free cores there and Min takes all of its cores out." aria-label="About the core buttons">?</span></div>
+    <div class="rowbtns"><button class="btn" id="rack">Buy a rack</button><button class="btn dark" id="coreAll">Add all</button><button class="btn dark" id="coreNone">Remove all</button><label class="tg" id="lAutoRack" hidden><input type="checkbox" id="autoRack" data-auto="autoRack"><i></i>Rack autobuyer</label><span class="qi" tabindex="0" data-tip="Add all spreads every free core evenly over the workloads. Remove all frees every core. On each workload, Max puts all free cores there and Min takes all of its cores out." aria-label="About the core buttons">?</span></div>
     <div class="list" id="wlList"></div>
   </section>
 
@@ -421,6 +423,7 @@ body.shake .app{animation:shake .9s}
       <div><b id="aiSpeed">×1</b><span>Training speed</span></div>
       <div><b id="aiTotal">0</b><span>Total model levels</span></div>
     </div>
+    <div class="rowbtns" id="lAutoTrain" hidden><label class="tg"><input type="checkbox" id="autoTrain" data-auto="autoTrain"><i></i>Model scheduler: move on to the lowest-level model after each level</label></div>
     <div class="list" id="aiList"></div>
   </section>
 
@@ -746,7 +749,8 @@ function lists(){
     set($('rpHave'),num(S.rp));set($('rpRate'),num(rpRate())+'/s');set($('rpDone'),S.rd.length+' of '+RD.length);
     const brs=[...new Set(RD.map(r=>r.br))];
     paint('rdTree','r'+S.rd.join()+RD.map(r=>r.cost<=S.rp).join()+S.notation,()=>brs.map(b=>`<div class="col"><h3>${b}</h3>${RD.filter(r=>r.br===b).map(r=>{const got=rd(r.id),av=rdAvail(r);return `<div class="node ${got?'got':av?'':'no'}"><h4>${r.n}</h4><p>${r.d}</p>${got?'':btn(`data-rd="${r.id}"`,av?num(r.cost)+' research':'Needs '+RDI[r.req].n,!av||r.cost>S.rp)}</div>`}).join('')}</div>`).join(''));
-    const anyA=rd('a1')||rd('a2')||rd('a3')||rd('a4');
+    const anyA=rd('a1')||rd('a2')||rd('a3')||rd('a4')||rd('a5')||perk(15);
+    $('lAutoPU').hidden=!rd('a5');$('lAutoRD').hidden=!perk(15);
     $('autoBox').hidden=!anyA;
     $('lAutoMgr').hidden=!rd('a1');$('lAutoBuy').hidden=!rd('a2');$('lAutoUp').hidden=!rd('a3');$('lAutoSell').hidden=!rd('a4');
     for(const k of['autoMgr','autoBuy','autoUp','autoSell'])$(k).checked=S[k];
@@ -783,9 +787,11 @@ function lists(){
     $('rack').disabled=rackCost()>S.cash;
     const eff={p:'×'+num((1+S.alloc.p)**2)+' profit',r:'×'+num(1+S.alloc.r)+' research',l:'×'+num(1+S.alloc.l/4)+' patents',s:'×'+num(1+S.alloc.s/4)+' reputation',t:'×'+num(1+S.alloc.t/2)+' training'};
     paint('wlList','c'+JSON.stringify(S.alloc)+freeCores(),()=>WL.map(([k,n,d])=>`<div class="item"><div class="mini">${svg(k==='p'?'dc':k==='r'?'flask':k==='l'?'shield':k==='s'?'deal':'ai')}</div><div><h3>${n}: ${eff[k]}</h3><p>${d}</p></div><div class="wl"><span></span><button class="btn dark sm" data-al="${k}--" ${S.alloc[k]<1?'disabled':''} aria-label="Remove all cores from ${n}">Min</button><button class="btn dark sm" data-al="${k}-" ${S.alloc[k]<1?'disabled':''} aria-label="Remove a core from ${n}">−</button><b>${S.alloc[k]}</b><button class="btn sm" data-al="${k}+" ${freeCores()<1?'disabled':''} aria-label="Add a core to ${n}">+</button><button class="btn sm" data-al="${k}++" ${freeCores()<1?'disabled':''} aria-label="Add all free cores to ${n}">Max</button></div></div>`).join(''));
+    $('lAutoRack').hidden=!rackAuto();$('autoRack').checked=S.autoRack;
     $('coreAll').disabled=freeCores()<1;$('coreNone').disabled=freeCores()>=S.racks;
   }
   if(view==='ai'){
+    $('lAutoTrain').hidden=!sl('sched');$('autoTrain').checked=S.autoTrain;
     set($('aiSlots'),S.train.length+' / '+tSlots());set($('aiSpeed'),'×'+num(trainMul()*timeMul()));set($('aiTotal'),intf(sum(S.ml)));
     $('aiList').innerHTML=MD.map(m=>{const tr=S.train.find(x=>x.id===m.id),need=trainTime(ml(m.id));return item(m.id==='infra'?'dc':m.id==='deal'?'deal':m.id==='code'?'flask':'ai',m.n+' · level '+ml(m.id),m.d+(tr?'<span class="prog" style="display:block"><i style="width:'+Math.min(100,tr.p/need*100)+'%"></i></span>Next level in '+dur(Math.max(0,(need-tr.p)/(trainMul()*timeMul()))):'<br>Next level takes '+dur(need/(trainMul()*timeMul()))),btn(`data-train="${m.id}"`,tr?'Stop':'Train',false,tr?'dark':''))}).join('');
   }
@@ -864,7 +870,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const k=e.target.dataset.auto;if(k){S[k]=e.target.checked;lists()}});
 $('autoSellX').onchange=e=>{const v=+e.target.value;if(v>0)S.autoSellX=Math.min(1000,v)};
 // patent upgrades under 1% of the patents held when the button is pressed
-const cheapPU=()=>{const lim=held()*.01;return PU.filter(p=>!PUS.has(p.id)&&p.cost<lim).sort((a,b)=>a.cost-b.cost)};
 $('coreAll').onclick=()=>{spreadCores();sound('click');lists()};
 $('coreNone').onclick=()=>{clearCores();sound('click');lists()};
 $('buyCheapPU').onclick=()=>{let n=0;for(const p of cheapPU())if(buyPU(p))n++;if(n){toast('Bought '+n+' patent upgrade'+(n>1?'s':''));sound('up')}lists()};
