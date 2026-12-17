@@ -62,16 +62,6 @@ header{background:var(--top);color:#f2f4f6}
 .lightBtn svg{width:15px;height:15px;fill:currentColor}
 .tabs{display:flex;flex-direction:column;gap:2px;padding:4px 8px 20px}
 .tabs button{display:flex;align-items:center;color:#a9b2ba;padding:7px 12px;min-height:38px;white-space:nowrap;border-left:3px solid transparent;border-radius:0 8px 8px 0;font-weight:500;text-align:left}
-.oc{margin-top:auto;position:sticky;bottom:0;background:var(--top);padding:12px 16px 14px;border-top:1px solid #2a3036;font-size:13px;color:#a9b2ba}
-.ocHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ocHead b{color:#fff;font-variant-numeric:tabular-nums}
-.oc .qi{width:18px;height:18px;font-size:11px;margin-left:4px}
-.ocMeter{height:5px;border-radius:9px;background:#2f363d;overflow:hidden;margin:8px 0 6px}
-.ocMeter i{display:block;height:100%;width:0;background:var(--red)}
-.ocZone{position:relative;height:110px}
-.ocBtn{position:absolute;left:calc(50% - 36px);top:42px;width:72px;height:26px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:11px;user-select:none;touch-action:manipulation;transition:transform .06s}
-.ocBtn:hover{background:#c81d13}
-.ocBtn:active{transform:scale(.94)}
 .tabs button:hover:not(.locked){background:#20252a;color:#fff}
 .tabs button[hidden]{display:none}
 .ver{font-size:12px;font-weight:500;color:#6b747c;margin-left:8px;letter-spacing:.02em}
@@ -228,9 +218,6 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   .app{grid-template-columns:minmax(0,1fr)}
   .side{position:sticky;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #2a3036}
   .side .ver{flex-basis:auto;margin:0 0 0 8px}
-  .oc{margin:0;position:static;padding:8px 14px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:0 14px;align-items:center}
-  .ocHead,.ocMeter{grid-column:1}.ocMeter{margin:6px 0 0}
-  .ocZone{grid-column:2;grid-row:1/3;height:76px}
   #bug{left:16px}
   .side .brand{flex-wrap:nowrap}
   .sideTop{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px 4px}
@@ -247,16 +234,8 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 .fx{position:fixed;inset:0;z-index:60;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 .fx b,.fx em{grid-area:1/1;text-align:center}
 .fx em{font:700 clamp(16px,2.4vw,24px)/1 "Inter Tight",Inter,sans-serif;font-style:normal;margin-top:clamp(110px,14vw,180px);color:#fff;text-shadow:0 2px 12px #000;animation:fxIn .4s .3s both}
-.super{background:radial-gradient(circle at 50% 50%,rgba(232,37,26,.45),rgba(0,0,0,.55) 60%);animation:fxFade 3.6s forwards}
-.super b{font:900 clamp(46px,10vw,140px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#ff3b30,#ffd23f,#3ddc97,#4cc9f0,#f72585,#ff3b30);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(255,210,63,.6));animation:superPop 3.6s cubic-bezier(.2,1.6,.4,1) forwards,rainbow .6s linear infinite}
-.super i{position:absolute;left:50%;top:50%;width:12px;height:18px;border-radius:2px;opacity:0;animation:burst 2.6s var(--d) cubic-bezier(.1,.7,.3,1) forwards}
-@keyframes superPop{0%{transform:scale(.1) rotate(-20deg);opacity:0}12%{transform:scale(1.25) rotate(4deg);opacity:1}20%{transform:scale(.95) rotate(-2deg)}28%,80%{transform:scale(1) rotate(0)}88%{transform:scale(1.08)}100%{transform:scale(3);opacity:0}}
-@keyframes rainbow{to{background-position:200% 0}}
-@keyframes burst{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r));opacity:0}}
 @keyframes fxFade{0%{opacity:0}6%,85%{opacity:1}100%{opacity:0}}
 @keyframes fxIn{from{opacity:0;transform:translateY(12px)}}
-body.shake .app{animation:shake .9s}
-@keyframes shake{0%,100%{transform:none}10%,50%,90%{transform:translate(-8px,4px) rotate(-.4deg)}30%,70%{transform:translate(8px,-4px) rotate(.4deg)}}
 .leet{background:rgba(0,10,4,.82);animation:fxFade 2.8s forwards;font-family:ui-monospace,Consolas,monospace}
 .leet span{position:absolute;top:-60%;color:#3ddc97;font-size:16px;line-height:1.1;opacity:.75;text-shadow:0 0 8px #3ddc97;animation:rain var(--s) var(--d) linear infinite}
 @keyframes rain{to{transform:translateY(170vh)}}
@@ -266,7 +245,7 @@ body.shake .app{animation:shake .9s}
 .leet b::after{color:#4cc9f0;transform:translate(4px,0);clip-path:inset(50% 0 0 0);animation:glitch .3s steps(2) 7 reverse}
 .leet em{color:#b6ffd9;font-family:ui-monospace,Consolas,monospace}
 @keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-5px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,-3px)}100%{transform:translate(0)}}
-@media(prefers-reduced-motion:reduce){.fx i,.leet span{display:none}body.shake .app{animation:none}}
+@media(prefers-reduced-motion:reduce){.leet span{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -278,11 +257,6 @@ body.shake .app{animation:shake .9s}
     <button class="lightBtn" id="lightBtn" aria-label="Turn on light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Light mode</span></button>
   </div>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Pages"></nav>
-  <div class="oc" id="oc">
-    <div class="ocHead"><span>Overclock <span class="qi" tabindex="0" data-tip="Every click adds +0.01% to all profit, up to +10%. Stop clicking and it drains away within seconds. The button moves every 5th click.">?</span></span><b id="ocPct">+0.00%</b></div>
-    <div class="ocMeter"><i id="ocBar"></i></div>
-    <div class="ocZone" id="ocZone"><button class="ocBtn" id="ocBtn" tabindex="-1" aria-label="Overclock: click for more profit">Overclock</button></div>
-  </div>
 </aside>
 <div class="content">
 <header>
@@ -528,32 +502,15 @@ function tune(notes,type='square',vol=.12){
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*S.vol,t+.01);g.gain.setValueAtTime(vol*S.vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);
       o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03)}}catch{}}
 const NT=n=>440*2**((n-69)/12); // MIDI note to Hz
-// SUPER DEBUG!!!: a 3.5 s fanfare
-function superTune(){const n=[],add=(m,at,d)=>n.push([NT(m),at,d]);
-  [60,64,67,72,64,67,72,76,67,72,76,79].forEach((m,k)=>add(m,k*.09,.09));      // rising arpeggio
-  [[84,1.1,.18],[83,1.3,.18],[84,1.5,.18],[88,1.7,.4],[86,2.15,.14],[88,2.32,.14],[91,2.5,.9]].forEach(([m,a,d])=>add(m,a,d)); // the hook
-  [[48,1.1,.4],[55,1.5,.4],[53,1.9,.4],[55,2.3,.3],[48,2.5,.9]].forEach(([m,a,d])=>add(m,a,d)); // bass
-  tune(n);tune([[NT(72),2.5,.9],[NT(76),2.5,.9],[NT(79),2.5,.9]],'triangle',.08)}  // final chord
-function superDebug(){
-  superTune();
-  const fx=document.createElement('div');fx.className='fx super';fx.setAttribute('aria-hidden','true');
-  let bits='';const C=['#e8251a','#ffd23f','#3ddc97','#4cc9f0','#f72585','#fff'];
-  for(let k=0;k<90;k++){const a=Math.random()*Math.PI*2,r=40+Math.random()*60;
-    bits+=`<i style="--x:${(Math.cos(a)*r).toFixed(1)}vw;--y:${(Math.sin(a)*r).toFixed(1)}vh;--r:${Math.round(Math.random()*1440-720)}deg;--d:${(Math.random()*.6).toFixed(2)}s;background:${C[k%C.length]}"></i>`}
-  fx.innerHTML=bits+'<b>SUPER DEBUG!!!</b><em>+5 min 10 s</em>';
-  document.body.appendChild(fx);document.body.classList.add('shake');
-  setTimeout(()=>document.body.classList.remove('shake'),900);setTimeout(()=>fx.remove(),3600);
-}
 // 1,337 of a business: a short hacker screen
 function leetTune(){tune([[NT(64),0,.08],[NT(76),.1,.08],[NT(71),.2,.08],[NT(79),.3,.08],[NT(83),.45,.12],[NT(88),.6,.35]],'sawtooth',.06)}
-let leetAt=-1e9;
-function leet(i){
-  toast(B[i].n+' reached 1,337: profit ×1.337');
-  const t=performance.now();if(t-leetAt<60e3)return;leetAt=t; // the show at most once a minute
+// the l33t h4x0r hidden achievement's show (it can only be unlocked once)
+function leet(){
+  const i=Math.max(0,S.owned.findIndex(o=>o>=1337));
   leetTune();
   const fx=document.createElement('div');fx.className='fx leet';fx.setAttribute('aria-hidden','true');
   let rain='';for(let k=0;k<36;k++)rain+=`<span style="left:${(k/36*100).toFixed(1)}%;--d:${(Math.random()*.8).toFixed(2)}s;--s:${(1+Math.random()*1.2).toFixed(2)}s">${Array.from({length:18},()=>'01337#$/\\<>'[Math.floor(Math.random()*12)]).join('<br>')}</span>`;
-  fx.innerHTML=rain+'<b data-t="1337">1337</b><em>'+B[i].n+' x1337 · l33t h4x0r · profit ×1.337</em>';
+  fx.innerHTML=rain+'<b data-t="1337">1337</b><em>'+B[i].n+' x1337 · l33t h4x0r unlocked · +13.37% profit</em>';
   document.body.appendChild(fx);setTimeout(()=>fx.remove(),2800);
 }
 HOOK.leet=leet;
@@ -824,7 +781,7 @@ function lists(){
     }
   }
   if(view==='ach'){
-    set($('achTxt'),S.ach.length+' of '+A.length+' unlocked. Each one adds +2% to all profit (now +'+S.ach.length*2+'%).');
+    set($('achTxt'),S.ach.length+' of '+A.length+' unlocked. Each one adds +2% to all profit, hidden ones more (now +'+pctOf(achBonus()-1)+').');
     set($('achNo'),'('+(A.length-S.ach.length)+')');set($('achYes'),'('+S.ach.length+')');
     const d=a=>typeof a.d==='function'?a.d():a.d;
     if(achView==='yes'){
@@ -894,14 +851,11 @@ $('wipe').onclick=()=>modal('Erase all progress?','Everything is deleted, includ
 // patched: random between 2 and 6 minutes (4 on average), half that with the Bug triage bot perk.
 const BUG_MIN=120,BUG_MAX=360;
 const bugWait=()=>(BUG_MIN+Math.random()*(BUG_MAX-BUG_MIN))*1e3/(perk(20)?2:1);
-let superBug=false; // 1 in 20 reports is secretly a super bug; it looks the same until patched
 $('bug').onclick=()=>{$('bug').hidden=true;S.bugs++;S.nextBug=NOW()+bugWait();
-  const sup=superBug;superBug=false;const g=bugSkip(true,sup?310:BUG_SKIP);
-  if(sup){superDebug();toast('SUPER DEBUG!!! Skipped 5 minutes 10 seconds ahead'+(g>0?': '+money(g)+' earned':''))}
-  else{sound('up');toast('Patched! Skipped 5 minutes ahead'+(g>0?': '+money(g)+' earned':''))}};
+  const g=bugSkip(true);sound('up');toast('Patched! Skipped 5 minutes ahead'+(g>0?': '+money(g)+' earned':''))};
 function bugs(){
   if(!$('bug').hidden||NOW()<S.nextBug||S.life<=50)return;
-  set($('bug'),'Bug report: patch it to skip 5 minutes');$('bug').hidden=false;sound('bug');superBug=Math.random()<1/20;
+  set($('bug'),'Bug report: patch it to skip 5 minutes');$('bug').hidden=false;sound('bug');
 }
 
 // ---------- saving and time away ----------
@@ -960,48 +914,17 @@ async function verify(welcome){
 function catchUp(from,to){
   const away=(to-from)/1e3;if(away<1)return 0;
   const c0=S.total,steps=Math.min(400,Math.ceil(away/5)),h=away/steps,real=NOW;
-  const toastFn=HOOK.toast,leetFn=HOOK.leet;HOOK.toast=()=>{};HOOK.leet=()=>{};
+  const toastFn=HOOK.toast,leetFn=HOOK.leet;let leetLater=false;HOOK.toast=()=>{};HOOK.leet=()=>{leetLater=true};
   let t=from;NOW=()=>t;
-  try{for(let k=0;k<steps;k++){t=from+(k+1)*h*1e3;step(h);tick()}}finally{NOW=real;HOOK.toast=toastFn;HOOK.leet=leetFn;W=Math.max(W,to)}
+  try{for(let k=0;k<steps;k++){t=from+(k+1)*h*1e3;step(h);tick()}}finally{NOW=real;HOOK.toast=toastFn;HOOK.leet=leetFn;if(leetLater)setTimeout(leetFn,1500);W=Math.max(W,to)}
   return S.total-c0;
 }
 
 // ---------- overclock button ----------
-// +0.01% profit per click up to +10%; one second after the last click it drains fast.
-// It hops to a random spot every 5th click, and counts at most 15 clicks a second.
-// Clicking faster than a person can (over 16 presses a second, or a machine-steady rhythm)
-// resets it to 0 and locks it for 5 seconds. Presses that miss the button count for this too.
-let ocLast=0,ocN=0,ocTs=[],ocPress=[],ocLock=0;
-const OC_MAX_RATE=16,OC_LOCK=5000;
-$('ocZone').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;const t=performance.now();
-  ocPress=ocPress.filter(x=>t-x<3000);ocPress.push(t);
-  const recent=ocPress.filter(x=>t-x<1000).length;
-  // the last 12 gaps between presses: a person always wobbles by more than a few ms
-  const g=ocPress.slice(-13).map((x,i,a)=>i?x-a[i-1]:0).slice(1);
-  const mean=g.reduce((a,b)=>a+b,0)/(g.length||1),sd=Math.sqrt(g.reduce((a,b)=>a+(b-mean)**2,0)/(g.length||1));
-  if(recent>OC_MAX_RATE||(g.length>=12&&mean<250&&sd<3)){
-    if(t>ocLock)toast('Overclock reset: that was faster than any human can click');
-    TAP=0;ocLock=t+OC_LOCK;ocPress=[];ocTs=[]}
-});
-function ocHop(){const z=$('ocZone'),b=$('ocBtn'),W=z.clientWidth-b.offsetWidth,H=z.clientHeight-b.offsetHeight;
-  // always far enough that the old spot is no longer on the button
-  const x0=b.offsetLeft,y0=b.offsetTop,bw=b.offsetWidth/2+6,bh=b.offsetHeight/2+6;let x,y,k=0;
-  do{x=Math.random()*W;y=Math.random()*H}while(Math.abs(x-x0)<bw&&Math.abs(y-y0)<bh&&++k<50);
-  b.style.left=x+'px';b.style.top=y+'px'}
-// only real mouse, touch or pen presses count: Enter or Space on a focused button does nothing
-$('ocBtn').addEventListener('mousedown',e=>e.preventDefault()); // clicking never focuses it
-$('ocBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.preventDefault()});
-$('ocBtn').addEventListener('click',e=>{if(!e.isTrusted||e.detail===0||!['mouse','touch','pen'].includes(e.pointerType))return;const t=performance.now();
-  if(t<ocLock)return;
-  ocTs=ocTs.filter(x=>t-x<1000);if(ocTs.length>=15)return;ocTs.push(t);
-  TAP=Math.min(.1,TAP+1e-4);ocLast=t;if(++ocN%5===0)ocHop()});
-function ocTick(t,dt){
-  if(TAP>0&&t-ocLast>1000){TAP*=Math.exp(-dt/1.2);if(TAP<2e-5)TAP=0}
-  set($('ocPct'),t<ocLock?'Locked':'+'+(TAP*100).toFixed(2)+'%');$('ocBar').style.width=TAP/.1*100+'%'}
 
 let lastT=performance.now();
 // time the page was not drawn (hidden, asleep) is left for verify() to pay out
-function loop(t){const gap=(t-lastT)/1e3,dt=Math.min(1,Math.max(0,gap));lastT=t;ocTick(t,dt);W+=dt*1e3;step(dt);frame();if(gap>2)verify(false);requestAnimationFrame(loop)}
+function loop(t){const gap=(t-lastT)/1e3,dt=Math.min(1,Math.max(0,gap));lastT=t;W+=dt*1e3;step(dt);frame();if(gap>2)verify(false);requestAnimationFrame(loop)}
 
 function start(hot){
   const d=hot&&Array.isArray(hot.owned)?hot:load();

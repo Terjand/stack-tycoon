@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.18'; // keep equal to package.json; the release build checks this
+const VERSION = '1.5.19'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -278,7 +278,7 @@ function recalc() {
   }
   const mn = Math.min(...S.owned);
   for (const t of ALLMS) if (mn >= t) all *= 2;
-  all *= (1 + .02 * S.ach.length) * (1 + S.shares) * repProfit() * (1 + S.alloc.p) ** 2 * (perk(1e5) ? 1e6 : 1) * 1000 ** sl('profit');
+  all *= achBonus() * (1 + S.shares) * repProfit() * (1 + S.alloc.p) ** 2 * (perk(1e5) ? 1e6 : 1) * 1000 ** sl('profit');
   for (const [id, m] of [['o1', 2], ['o2', 3], ['o3', 5], ['o4', 10], ['o5', 25], ['o6', 100], ['x1', 1e3], ['x6', 1e6], ['x7', 1e9]]) if (rd(id)) all *= m;
   if (rd('s1')) spd *= 1.5;
   if (rd('s3')) spd *= 2;
@@ -397,9 +397,7 @@ function updMarket() {
   }
 }
 const inDemand = i => curPhase < 0 ? 0 : MARKET[curPhase].lead === i ? 2 : MARKET[curPhase].rel.some(x => x[0] === i) ? 1 : 0;
-// Overclock: the tap button in the menu (index.html) adds up to +10% profit while it is being clicked
-let TAP = 0;
-const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i] * (1 + TAP));
+const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i]);
 function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[i]) s += pay(i) / cyc(i); return Math.min(s, 1e305); }
 const timeMul = () => 1 + .5 * sl('time');
 
@@ -444,9 +442,9 @@ function dur(s) {
   return m + 'm ' + String(x).padStart(2, '0') + 's';
 }
 
-// ---------- achievements: each adds +2% to all profit ----------
+// ---------- achievements: each adds +2% to all profit, hidden ones more ----------
 const A = [];
-const ad = (id, n, d, f) => A.push({ id, n, d, f });
+const ad = (id, n, d, f) => A.push({ id, n, d, f, b: .02 });
 B.forEach((b, i) => [1, 100, 500, 1000, 2500, 5000].forEach(t => ad('o' + i + '_' + t, t === 1 ? b.n + ' opened' : b.n + ' ×' + intf(t), t === 1 ? 'Open your ' + b.n : 'Own ' + intf(t) + ' at once', () => S.owned[i] >= t)));
 [[1e3, 'First invoice'], [1e6, 'Seven figures'], [1e9, 'Unicorn valuation'], [1e12, 'Trillion-dollar stack'], [1e15, 'Quadrillion club'], [1e18, 'Planet-scale'], [1e24, 'Septillion server farm'], [1e30, 'Dyson data center'], [1e45, 'Galactic backbone'], [1e60, 'Vigintillionaire'], [1e80, 'More than atoms'], [1e100, 'Googol'], [1e115, 'Event horizon'], [1e150, 'Beyond the googol'], [1e200, 'Numbers stop meaning things'], [1e250, 'Heat death budget'], [1e300, 'Edge of the number line']].forEach(([x, n], k) => ad('e' + k, n, () => 'Earn ' + money(x) + ' in total', () => S.total >= x));
 [[100, 'Hands-on'], [500, 'Click ops'], [1000, 'Repetitive strain']].forEach(([x, n], k) => ad('c' + k, n, 'Run ' + intf(x) + ' jobs by hand', () => S.clicks >= x));
@@ -464,7 +462,11 @@ ad('mall', 'Fully staffed', 'Hire all ten sysadmins in one run', () => S.mgr.eve
 [[1, 'Hello, world'], [10, 'Fine-tuned'], [40, 'Foundation model'], [100, 'Superintelligence']].forEach(([x, n], k) => ad('m' + k, n, 'Reach ' + x + ' total AI model level' + (x > 1 ? 's' : ''), () => Object.values(S.ml).reduce((a, b) => a + b, 0) >= x));
 [[1, 'Singularity'], [5, 'Recurring singularity'], [25, 'Time is a flat circle']].forEach(([x, n], k) => ad('z' + k, n, 'Reach the Singularity ' + (x > 1 ? x + ' times' : 'once'), () => S.sing >= x));
 // hidden achievements: shown as ??? until unlocked
-A.push({ id: 'h_light', n: 'Flashbang', d: 'Tried to turn on light mode', f: () => S.lol > 0, hidden: true });
+A.push({ id: 'h_light', n: 'Flashbang', d: 'Tried to turn on light mode', f: () => S.lol > 0, hidden: true, b: .1 });
+A.push({ id: 'h_leet', n: 'l33t h4x0r', d: 'Own 1,337 of a business', f: () => S.owned.some(o => o >= LEET), hidden: true, b: .1337, fx: 'leet' });
+const AI_ = Object.fromEntries(A.map(a => [a.id, a]));
+const achBonus = () => 1 + S.ach.reduce((t, id) => t + (AI_[id] ? AI_[id].b : 0), 0);
+const pctOf = b => +(b * 100).toFixed(2) + '%';
 
 // ---------- earning and time ----------
 function earn(x) {
@@ -533,12 +535,11 @@ function buyN(i, k, quiet) {
   S.cash -= c; S.owned[i] += k;
   // when each milestone was reached this run, for the Reached list
   for (const t of MS) if (before < t && S.owned[i] >= t) S.msT[i + ':' + t] = NOW();
-  if (before < LEET && S.owned[i] >= LEET) HOOK.leet(i);
   { const mn = Math.min(...S.owned); for (const t of ALLMS) if (mnBefore < t && mn >= t) S.msT['all:' + t] = NOW(); }
   if (quiet) return true;
   recalc();
   {
-    for (const t of MS) if (t !== LEET && before < t && S.owned[i] >= t) HOOK.toast(B[i].n + ' reached ' + intf(t) + ': ' + msReward(t));
+    for (const t of MS) if (before < t && S.owned[i] >= t) HOOK.toast(B[i].n + ' reached ' + intf(t) + ': ' + msReward(t));
     const mn = Math.min(...S.owned);
     for (const t of ALLMS) if (mnBefore < t && mn >= t) HOOK.toast('Every business at ' + intf(t) + ': all profit ×2');
     if (before === 0) HOOK.toast(B[i].n + ' is open for business');
@@ -680,7 +681,7 @@ function events() {
 // ---------- achievements ----------
 function checkAch() {
   let n = 0;
-  for (const a of A) if (!ACHS.has(a.id) && a.f()) { ACHS.add(a.id); S.ach.push(a.id); S.achT[a.id] = NOW(); n++; HOOK.toast('Achievement: ' + a.n + ' (+2% profit)'); }
+  for (const a of A) if (!ACHS.has(a.id) && a.f()) { ACHS.add(a.id); S.ach.push(a.id); S.achT[a.id] = NOW(); n++; HOOK.toast('Achievement: ' + a.n + ' (+' + pctOf(a.b) + ' profit)'); if (a.fx) HOOK.leet(); }
   if (n) { recalc(); HOOK.snd('ach'); }
 }
 
