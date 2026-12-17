@@ -1,6 +1,6 @@
 // Stack Tycoon game rules and state. No page code here: index.html and the
 // balance simulator (tools/sim.js) both load this file.
-const VERSION = '1.5.19'; // keep equal to package.json; the release build checks this
+const VERSION = '1.6.0'; // keep equal to package.json; the release build checks this
 let NOW = () => Date.now();
 let RAND = Math.random;
 const HOOK = { toast() {}, snd() {}, reset() {}, leet() {} };
@@ -191,7 +191,59 @@ const SU = [
   ['sched', 'Model scheduler', 'Lets AI training move on to your lowest-level model each time a model levels up', () => 3, 1],
 ].map(a => ({ id: a[0], n: a[1], d: a[2], cost: a[3], max: a[4] }));
 
-// ---------- market events ----------
+// ---------- Acquisitions (after the Singularity; kept through it) ----------
+// Each rival bought: all profit ×10 and Singularity points ×1.05.
+const ACQ = ['Bytewise Labs', 'Nimbus Hosting', 'Kernel & Sons', 'Packetforge', 'Lattice Data', 'Halcyon Systems', 'Ironclad Security', 'Quillstack',
+  'Obsidian Cloud', 'Parsec Networks', 'Bitbarn', 'Tessellate AI', 'Monolith Compute', 'Helix Storage', 'Cedarline Analytics', 'Zephyr Telecom',
+  'Orbital Relay', 'Strata Robotics', 'Meridian Quantum', 'Omnicorp Holdings'];
+const acqCost = k => 1e120 * 1e8 ** k / 10 ** ql('anneal');
+function buyAcq() { if (S.acq >= ACQ.length) return false; const c = acqCost(S.acq); if (c > S.cash) return false; S.cash -= c; S.acq++; recalc(); return true; }
+
+// ---------- Quantum lab (qubits accrue in real time; kept through the Singularity) ----------
+const QA = [
+  ['shor', "Shor's algorithm", 'Singularity points ×1.15 per level', l => 10 * 3 ** l, 30],
+  ['grover', "Grover's search", 'The whole game runs 5% faster per level', l => 25 * 4 ** l, 20],
+  ['anneal', 'Quantum annealing', 'Acquisitions cost ÷10 per level', l => 50 * 8 ** l, 10],
+  ['qec', 'Error correction', 'Qubits ×1.3 per level', l => 100 * 8 ** l, 20],
+  ['desk', 'Acquisition desk', 'Lets acquisitions be bought automatically', () => 200, 1],
+  ['pilot', 'Singularity autopilot', 'Lets the Singularity trigger itself when it would at least double your points or your points stop growing, and buys Singularity upgrades', () => 2000, 1],
+].map(a => ({ id: a[0], n: a[1], d: a[2], cost: a[3], max: a[4] }));
+const ql = id => (S.qa && S.qa[id]) || 0;
+// qubits per real second (game speed does not change it)
+const qbRate = () => OPEN.qc() ? .015 * (1 + S.sigmaTot) ** .3 * 1.3 ** ql('qec') * Math.sqrt(1 + S.tl) * (tperk(8) ? 3 : 1) : 0;
+function buyQ(q) { const l = ql(q.id), c = q.cost(l); if (l >= q.max || c > S.qb) return false; S.qb -= c; S.qa = { ...S.qa, [q.id]: l + 1 }; recalc(); return true; }
+
+// ---------- Multiverse (branch the timeline: the top reset) ----------
+// Timelines: Singularity points ×(1 + timelines) and qubits ×√(1 + timelines), plus perks by timelines held.
+// Your n-th timeline needs MV_NEED × 3^(n-1) Singularity points earned in one timeline; branching tops you up to that.
+const MV_NEED = 1000, MV_STEP = 3;
+const tlTarget = () => S.sigmaTot >= MV_NEED ? Math.floor(Math.log(S.sigmaTot / MV_NEED) / Math.log(MV_STEP) + 1e-9) + 1 : 0;
+const tlFor = () => Math.max(0, tlTarget() - S.tl);
+const tlNext = () => MV_NEED * MV_STEP ** S.tl; // points this timeline for one more timeline
+const tperk = n => S.tl >= n;
+const TPERK = [
+  [1, 'Déjà vu', 'Every timeline starts with Institutional memory, Autonomous board and Model scheduler'],
+  [2, 'Quantum continuity', 'Acquisition desk and Singularity autopilot survive branching'],
+  [3, 'Quantum scheduler', 'Quantum algorithms can be bought automatically (toggle on the Quantum lab page)'],
+  [5, 'Old friends', 'Every timeline starts with your first 5 acquisitions'],
+  [8, 'Entanglement', 'Qubits ×3'],
+  [12, 'Ancestral memory', 'Singularity points ×3'],
+  [20, 'Omniscience', 'All profit ×10 B'],
+];
+function branch() {
+  const g = tlFor(); if (g < 1 || !OPEN.mv()) return 0;
+  const k = pick(KEEP_ALL), tl = S.tl + g;
+  for (const x of ['sing', 'sigma', 'sigmaTot', 'su', 'acq', 'qb', 'qa', 'peak']) delete k[x];
+  // Quantum continuity (2 timelines) keeps the two quantum automations
+  const qa = tl >= 2 ? Object.fromEntries(['desk', 'pilot'].filter(id => ql(id)).map(id => [id, 1])) : {};
+  newRun({ ...k, tl, mv: S.mv + 1, qa });
+  if (tperk(1)) S.su = { memory: 1, autoipo: 1, sched: 1 };
+  if (tperk(5)) S.acq = 5;
+  recalc();
+  return g;
+}
+
+// ---------- market events (kinds) ----------
 // kind: biz = one business ×2, all = all profit +25%, rp = research ×3,
 // rep = contract reputation ×2, cost = businesses 10% cheaper, rack = racks half price
 const EV = [
@@ -222,7 +274,8 @@ const DEF = () => ({
   rp: 0, rd: [], autoBuy: true, autoUp: false, autoMgr: false, autoSell: false, autoSellX: 1,
   rep: 0, repTot: 0, cDone: 0, cFail: 0, offers: [], active: [], nextOffer: 0,
   racks: 0, alloc: { p: 0, r: 0, l: 0, s: 0, t: 0 },
-  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, autoCon: false, autoPU: false, autoRD: false, autoRack: false, autoTrain: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
+  ml: {}, train: [], sing: 0, sigma: 0, sigmaTot: 0, su: {}, autoIpo: false, autoCon: false, autoPU: false, autoRD: false, autoRack: false, autoTrain: false,
+  acq: 0, qb: 0, qa: {}, tl: 0, mv: 0, autoAcq: false, autoSing: false, autoQ: false, capped: false, peak: 0, seen: [], fresh: [], perSec: false,
   msT: {}, achT: {}, // when milestones (this run) and achievements were reached
   ipoFiled: false, // filed for an IPO (spent patents to open the IPO menu)
   lol: 0, // times the light-mode button was pressed
@@ -255,6 +308,9 @@ const OPEN = {
   clu: () => S.ipos > 0 || S.sing > 0,
   ai: () => S.ipos >= 3 || S.sing > 0,
   sing: () => S.ipos >= 5 || S.sing > 0,
+  acq: () => S.sing >= 1 || S.mv > 0,
+  qc: () => S.sing >= 3 || S.mv > 0,
+  mv: () => S.sigmaTot >= MV_NEED || S.mv > 0,
 };
 const UNLOCKS = [
   ['pat', 'Patents', () => 'Earn ' + money(T.pBase * (10 / T.pK) ** (1 / T.pExp)) + ' in one era'],
@@ -264,6 +320,9 @@ const UNLOCKS = [
   ['clu', 'Cluster', () => 'Go public once'],
   ['ai', 'AI training', () => 'Go public 3 times (' + Math.min(S.ipos, 3) + ' of 3)'],
   ['sing', 'Singularity', () => 'Go public 5 times (' + Math.min(S.ipos, 5) + ' of 5)'],
+  ['acq', 'Acquisitions', () => 'Reach the Singularity once'],
+  ['qc', 'Quantum lab', () => 'Reach the Singularity 3 times (' + Math.min(S.sing, 3) + ' of 3)'],
+  ['mv', 'Multiverse', () => 'Earn ' + num(MV_NEED) + ' Singularity points (' + num(Math.min(S.sigmaTot, MV_NEED)) + ' so far)'],
 ];
 const nextUnlock = () => UNLOCKS.find(u => !OPEN[u[0]]());
 
@@ -278,7 +337,7 @@ function recalc() {
   }
   const mn = Math.min(...S.owned);
   for (const t of ALLMS) if (mn >= t) all *= 2;
-  all *= achBonus() * (1 + S.shares) * repProfit() * (1 + S.alloc.p) ** 2 * (perk(1e5) ? 1e6 : 1) * 1000 ** sl('profit');
+  all *= achBonus() * 10 ** S.acq * (tperk(20) ? 1e10 : 1) * (1 + S.shares) * repProfit() * (1 + S.alloc.p) ** 2 * (perk(1e5) ? 1e6 : 1) * 1000 ** sl('profit');
   for (const [id, m] of [['o1', 2], ['o2', 3], ['o3', 5], ['o4', 10], ['o5', 25], ['o6', 100], ['x1', 1e3], ['x6', 1e6], ['x7', 1e9]]) if (rd(id)) all *= m;
   if (rd('s1')) spd *= 1.5;
   if (rd('s3')) spd *= 2;
@@ -399,7 +458,7 @@ function updMarket() {
 const inDemand = i => curPhase < 0 ? 0 : MARKET[curPhase].lead === i ? 2 : MARKET[curPhase].rel.some(x => x[0] === i) ? 1 : 0;
 const pay = i => Math.min(1e300, B[i].r * S.owned[i] * MU[i] * pb() * boost() * evM(i) * DM[i]);
 function ips() { let s = 0; for (let i = 0; i < N; i++) if (S.mgr[i] && S.owned[i]) s += pay(i) / cyc(i); return Math.min(s, 1e305); }
-const timeMul = () => 1 + .5 * sl('time');
+const timeMul = () => (1 + .5 * sl('time')) * (1 + .05 * ql('grover'));
 
 const repProfit = () => 1 + S.rep * .05;
 const repGain = () => (evKind('rep') ? 2 : 1) * (rd('r4') ? 2 : 1) * (1 + S.alloc.s / 4) * 1.3 ** ml('deal') * (1 + lg(S.shares) / 2);
@@ -420,7 +479,17 @@ const trainTime = l => 600 * 1.55 ** l;
 const tSlots = () => 1 + (sl('slot2') ? 1 : 0);
 const cSlots = () => 1 + (perk(1000) ? 1 : 0) + (ml('deal') >= 3 ? 1 : 0);
 const canSing = () => S.peak >= SING_NEED;
-const sigmaFor = () => canSing() ? Math.floor(10 ** ((Math.log10(S.peak) - 115) / 50) * (1 + lg(S.sing))) : 0;
+// Singularity points: from the run's peak cash, times acquisitions, Shor's algorithm and timelines
+const sigMul = () => (1 + lg(S.sing)) * 1.05 ** S.acq * 1.15 ** ql('shor') * (1 + S.tl) * (tperk(12) ? 3 : 1);
+const sigmaFor = () => canSing() ? Math.floor(10 ** ((Math.log10(S.peak) - 115) / 50) * sigMul()) : 0;
+// the autopilot's rule: the Singularity would at least double your points, or this run's points have stopped growing for 15 minutes
+let sigSeen = 0, sigSince = 0;
+function singReady() {
+  const g = sigmaFor(); if (g < 1) return false;
+  if (g !== sigSeen) { sigSeen = g; sigSince = NOW(); }
+  return g >= S.sigmaTot || NOW() - sigSince >= 900e3;
+}
+const sigmaAt = g => 10 ** (115 + 50 * Math.log10(g / sigMul())); // peak cash that gives g points
 
 // ---------- numbers ----------
 const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'UDc', 'DDc', 'TDc', 'QaDc', 'QiDc', 'SxDc', 'SpDc', 'OcDc', 'NoDc', 'Vg', 'UVg', 'DVg', 'TVg', 'QaVg', 'QiVg', 'SxVg', 'SpVg', 'OcVg', 'NoVg', 'Tg', 'UTg', 'DTg', 'TTg', 'QaTg', 'QiTg', 'SxTg', 'SpTg', 'OcTg', 'NoTg', 'Qd'];
@@ -460,7 +529,10 @@ ad('mall', 'Fully staffed', 'Hire all ten sysadmins in one run', () => S.mgr.eve
 [[10, 'Word of mouth'], [1e3, 'Household name'], [1e6, 'Industry legend']].forEach(([x, n], k) => ad('w' + k, n, 'Hold ' + num(x) + ' reputation', () => S.rep >= x));
 [[1, 'First rack'], [5, 'Server room'], [10, 'Hyperscaler'], [20, 'Matrioshka cluster']].forEach(([x, n], k) => ad('x' + k, n, 'Own ' + x + ' rack' + (x > 1 ? 's' : ''), () => S.racks >= x));
 [[1, 'Hello, world'], [10, 'Fine-tuned'], [40, 'Foundation model'], [100, 'Superintelligence']].forEach(([x, n], k) => ad('m' + k, n, 'Reach ' + x + ' total AI model level' + (x > 1 ? 's' : ''), () => Object.values(S.ml).reduce((a, b) => a + b, 0) >= x));
-[[1, 'Singularity'], [5, 'Recurring singularity'], [25, 'Time is a flat circle']].forEach(([x, n], k) => ad('z' + k, n, 'Reach the Singularity ' + (x > 1 ? x + ' times' : 'once'), () => S.sing >= x));
+[[1, 'Singularity'], [5, 'Recurring singularity'], [10, 'Event horizon'], [25, 'Time is a flat circle']].forEach(([x, n], k) => ad('z' + k, n, 'Reach the Singularity ' + (x > 1 ? x + ' times' : 'once'), () => S.sing >= x));
+[[1, 'Hostile takeover'], [5, 'Roll-up strategy'], [10, 'Conglomerate'], [20, 'Last company standing']].forEach(([x, n], k) => ad('q' + k, n, 'Own ' + x + ' acquisition' + (x > 1 ? 's' : ''), () => S.acq >= x));
+[[1, 'Superposition'], [10, 'Coherent'], [50, 'Quantum supremacy']].forEach(([x, n], k) => ad('y' + k, n, 'Reach ' + x + ' total quantum algorithm level' + (x > 1 ? 's' : ''), () => Object.values(S.qa).reduce((a, b) => a + b, 0) >= x));
+[[1, 'Branching out'], [3, 'Many worlds'], [10, 'Multiverse tycoon'], [20, 'Every possible company']].forEach(([x, n], k) => ad('t' + k, n, 'Hold ' + x + ' timeline' + (x > 1 ? 's' : ''), () => S.tl >= x));
 // hidden achievements: shown as ??? until unlocked
 A.push({ id: 'h_light', n: 'Flashbang', d: 'Tried to turn on light mode', f: () => S.lol > 0, hidden: true, b: .1 });
 A.push({ id: 'h_leet', n: 'l33t h4x0r', d: 'Own 1,337 of a business', f: () => S.owned.some(o => o >= LEET), hidden: true, b: .1337, fx: 'leet' });
@@ -478,6 +550,7 @@ function earn(x) {
 }
 function step(dt) {
   updMarket();
+  S.qb += qbRate() * dt;
   dt *= timeMul();
   for (let i = 0; i < N; i++) {
     if (!S.owned[i] || !(S.mgr[i] || S.run[i])) continue;
@@ -694,6 +767,12 @@ function tick() {
   if (rd('a5') && S.autoPU) for (const p of cheapPU()) buyPU(p);
   if (perk(15) && S.autoRD && OPEN.rd()) autoResearch();
   if (rackAuto() && S.autoRack && OPEN.clu()) autoRacks();
+  if (ql('desk') && S.autoAcq) while (buyAcq());
+  if (tperk(3) && S.autoQ) for (let n = 0; n < 50; n++) { const q = QA.filter(q => ql(q.id) < q.max).sort((a, b) => a.cost(ql(a.id)) - b.cost(ql(b.id)))[0]; if (!q || !buyQ(q)) break; }
+  if (ql('pilot') && S.autoSing) {
+    for (let n = 0; n < 50; n++) { const u = SU.filter(u => sl(u.id) < u.max).sort((a, b) => a.cost(sl(a.id)) - b.cost(sl(b.id)))[0]; if (!u || !buySU(u)) break; }
+    if (singReady()) singularity();
+  }
   if (sl('autoipo') && S.autoIpo && sharesFor(S.patents) >= Math.max(1, S.shares)) ipo();
   contracts(); if (perk(5) && S.autoCon) autoAccept(); events(); checkAch();
 }
@@ -706,7 +785,7 @@ function autoAccept() {
 }
 
 // ---------- resets ----------
-const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoCon', 'autoPU', 'autoRD', 'autoRack', 'autoTrain', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
+const KEEP_ALL = ['total', 'best', 'clicks', 'bugs', 'first', 'mode', 'notation', 'ach', 'events', 'sound', 'vol', 'ml', 'train', 'sing', 'sigma', 'sigmaTot', 'su', 'cDone', 'cFail', 'repTot', 'runs', 'ipos', 'nextBug', 'nextEv', 'autoCon', 'autoPU', 'autoRD', 'autoRack', 'autoTrain', 'acq', 'qb', 'qa', 'tl', 'mv', 'autoAcq', 'autoSing', 'autoQ', 'autoBuy', 'autoUp', 'autoMgr', 'autoSell', 'autoSellX', 'autoIpo', 'seen', 'fresh', 'perSec', 'clk', 'achT', 'lol', 'ipoFiled'];
 const KEEP_IPO = [...KEEP_ALL, 'shares', 'rep', 'racks', 'alloc', 'offers', 'nextOffer'];
 const KEEP_SELL = [...KEEP_IPO, 'patents', 'spent', 'pu', 'cyc', 'rp', 'rd', 'active'];
 const pick = keys => { const o = {}; for (const k of keys) o[k] = S[k]; return o; };

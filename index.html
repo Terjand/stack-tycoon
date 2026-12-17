@@ -412,8 +412,48 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
     <div class="prog" style="height:10px"><i id="sProg" style="width:0"></i></div>
     <p class="hint" id="sTxt"></p>
     <div class="rowbtns"><button class="btn" id="singBtn">Trigger the Singularity</button></div>
+    <div class="rowbtns" id="lAutoSing" hidden><label class="tg"><input type="checkbox" id="autoSing" data-auto="autoSing"><i></i>Singularity autopilot</label><span class="qi" tabindex="0" data-tip="Triggers the Singularity when it would at least double your points, or when this run's points have stopped growing for 15 minutes. Also buys Singularity upgrades, cheapest first." aria-label="About the autopilot">?</span></div>
     <h2 class="s">Singularity upgrades</h2>
     <div class="list" id="suList"></div>
+  </section>
+
+  <section id="v-acq" hidden>
+    <h2>Acquisitions</h2>
+    <p class="lead">Buy out rival companies with cash. Each acquisition multiplies all profit ×10 and Singularity points ×1.05, and stays through the Singularity. Branching the timeline resets them.</p>
+    <div class="big">
+      <div class="hot"><b id="aqHave">0</b><span>Companies acquired</span></div>
+      <div><b id="aqProfit">×1</b><span>Profit from acquisitions</span></div>
+      <div><b id="aqNext">$0</b><span>Next acquisition</span></div>
+    </div>
+    <div class="rowbtns" id="lAutoAcq" hidden><label class="tg"><input type="checkbox" id="autoAcq" data-auto="autoAcq"><i></i>Acquisition desk: buy acquisitions automatically</label></div>
+    <div class="list" id="aqList"></div>
+  </section>
+
+  <section id="v-qc" hidden>
+    <h2>Quantum lab</h2>
+    <p class="lead">Your lab gathers qubits all the time, even while the game is closed, faster the more Singularity points you have earned. Spend them on quantum algorithms. Algorithms and qubits stay through the Singularity; branching the timeline resets them.</p>
+    <div class="big">
+      <div class="hot"><b id="qbHave">0</b><span>Qubits</span></div>
+      <div><b id="qbRate">0/s</b><span>Qubits per second</span></div>
+      <div><b id="qbLv">0</b><span>Total algorithm levels</span></div>
+    </div>
+    <div class="rowbtns" id="lAutoQ" hidden><label class="tg"><input type="checkbox" id="autoQ" data-auto="autoQ"><i></i>Quantum scheduler: buy algorithms automatically, cheapest first</label></div>
+    <div class="list" id="qaList"></div>
+  </section>
+
+  <section id="v-mv" hidden>
+    <h2>Multiverse</h2>
+    <p class="lead">Branch the timeline to start over in a new universe. Branching resets everything the Singularity does, plus Singularity points and upgrades, acquisitions and the Quantum lab. Timelines are permanent: each one multiplies Singularity points (×1 + timelines) and qubits, and unlocks perks. Each new timeline needs three times the Singularity points of the last, earned within one timeline.</p>
+    <div class="big">
+      <div class="hot"><b id="mvGain">+0</b><span>Timelines you'd gain by branching now</span></div>
+      <div><b id="mvHave">0</b><span>Timelines held</span></div>
+      <div><b id="mvMul">×1</b><span>Singularity points from timelines</span></div>
+    </div>
+    <div class="prog" style="height:10px"><i id="mvProg" style="width:0"></i></div>
+    <p class="hint" id="mvTxt"></p>
+    <div class="rowbtns"><button class="btn" id="mvBtn">Branch the timeline</button></div>
+    <h2 class="s">Timeline perks</h2>
+    <div class="list" id="tpList"></div>
   </section>
 
   <section id="v-ms" hidden>
@@ -527,7 +567,7 @@ let view='biz';
 HOOK.toast=toast;HOOK.snd=sound;HOOK.reset=()=>{for(const k in lk)delete lk[k]};
 
 // ---------- tabs ----------
-const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
+const TABS=[['biz','Businesses',()=>true],['up','Upgrades',()=>true],['pat','Patents',OPEN.pat],['rd','R&D',OPEN.rd],['con','Contracts',OPEN.con],['ipo','IPO',OPEN.ipo],['clu','Cluster',OPEN.clu],['ai','AI',OPEN.ai],['sing','Singularity',OPEN.sing],['acq','Acquisitions',OPEN.acq],['qc','Quantum lab',OPEN.qc],['mv','Multiverse',OPEN.mv],['ms','Milestones',()=>true],['ach','Achievements',()=>true],['st','Stats',()=>true]];
 $('ver').textContent='v'+VERSION;
 // light mode: a joke, nothing changes
 $('lightBtn').onclick=()=>{S.lol++;modal('Light-mode? lol','','OK',null,false);checkAch()};
@@ -553,7 +593,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')tipHide()});
 addEventListener('scroll',tipHide,{passive:true});
 $('tabs').innerHTML=TABS.map(([v,l])=>`<button role="tab" data-v="${v}" id="t-${v}" aria-selected="false"><span id="l-${v}">${l}</span><i id="n-${v}"></i></button>`).join('');
 const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z"/></svg>Locked';
-const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity'};
+const SYS={pat:'Patents',rd:'R&D lab',con:'Contracts',ipo:'IPO',clu:'Cluster',ai:'AI training',sing:'Singularity',acq:'Acquisitions',qc:'Quantum lab',mv:'Multiverse'};
 const TAB_OPEN=Object.fromEntries(TABS.map(([v,,f])=>[v,f]));
 const badge=(v,on)=>set($('n-'+v),(on||$('t-'+v).classList.contains('new'))&&TAB_OPEN[v]()?'!':''); // a newly unlocked menu also gets one
 // true when something on the list has not been there since the menu was last opened
@@ -674,6 +714,9 @@ function lists(){
   badge('ipo',sharesFor(S.patents)>=Math.max(1,S.shares)||fresh('ipo',PERK.filter(p=>perk(p[0])).map(p=>'k'+p[0])));
   badge('clu',fresh('clu',[...(rackCost()<=S.cash?['rack'+S.racks]:[]),...(freeCores()>0?['core'+S.racks]:[])]));
   badge('ai',OPEN.ai()&&S.train.length<tSlots());
+  badge('acq',fresh('acq',S.acq<ACQ.length&&acqCost(S.acq)<=S.cash?['a'+S.acq]:[]));
+  badge('qc',fresh('qc',QA.filter(q=>ql(q.id)<q.max&&q.cost(ql(q.id))<=S.qb).map(q=>q.id+ql(q.id))));
+  badge('mv',tlFor()>0);
   badge('sing',sigmaFor()>0||fresh('sing',SU.filter(u=>sl(u.id)<u.max&&u.cost(sl(u.id))<=S.sigma).map(u=>u.id+sl(u.id))));
 
   if(view==='up'){
@@ -757,9 +800,30 @@ function lists(){
     for(const el of document.querySelectorAll('.sNeed'))set(el,money(SING_NEED));
     set($('sGain'),'+'+num(g));set($('sHave'),num(S.sigma));set($('sPeak'),money(S.peak));
     $('sProg').style.width=Math.min(100,Math.log10(S.peak+1)/Math.log10(SING_NEED)*100)+'%';
-    set($('sTxt'),g?'Next point at '+money(10**(115+50*Math.log10((g+1)/(1+lg(S.sing)))))+' in one run.':'Reach '+money(SING_NEED)+' in one run ('+(Math.log10(S.peak+1)/Math.log10(SING_NEED)*100).toFixed(1)+'% of the way, counting digits).');
+    $('lAutoSing').hidden=!ql('pilot');$('autoSing').checked=S.autoSing;
+    set($('sTxt'),g?'Next point at '+money(sigmaAt(g+1))+' in one run.':'Reach '+money(SING_NEED)+' in one run ('+(Math.log10(S.peak+1)/Math.log10(SING_NEED)*100).toFixed(1)+'% of the way, counting digits).');
     $('singBtn').disabled=g<1;
     paint('suList','s'+JSON.stringify(S.su)+S.sigma,()=>SU.map(u=>{const l=sl(u.id),mx=l>=u.max,c=u.cost(l);return item('quantum',u.n+(u.max>1?' · level '+l:''),u.d,mx?'<span class="done">'+(u.max>1?'Maxed':'Owned')+'</span>':btn(`data-su="${u.id}"`,num(c)+' point'+(c===1?'':'s'),c>S.sigma))}).join(''));
+  }
+  if(view==='acq'){
+    set($('aqHave'),S.acq+' / '+ACQ.length);set($('aqProfit'),'×'+num(10**S.acq));set($('aqNext'),S.acq<ACQ.length?money(acqCost(S.acq)):'All bought');
+    $('lAutoAcq').hidden=!ql('desk');$('autoAcq').checked=S.autoAcq;
+    paint('aqList','a'+S.acq+(S.acq<ACQ.length&&acqCost(S.acq)<=S.cash)+ql('anneal')+S.notation,()=>ACQ.map((n,k)=>item('deal',n,'All profit ×10 · Singularity points ×1.05',
+      k<S.acq?'<span class="done">Acquired</span>':k===S.acq?btn('data-acq="1"',money(acqCost(k)),acqCost(k)>S.cash):'<span class="done">'+money(acqCost(k))+'</span>',k>S.acq)).join(''));
+  }
+  if(view==='qc'){
+    set($('qbHave'),num(S.qb));set($('qbRate'),num(qbRate())+'/s');set($('qbLv'),num(Object.values(S.qa).reduce((a,b)=>a+b,0)));
+    $('lAutoQ').hidden=!tperk(3);$('autoQ').checked=S.autoQ;
+    paint('qaList','q'+JSON.stringify(S.qa)+QA.map(q=>q.cost(ql(q.id))<=S.qb).join()+S.notation,()=>QA.map(q=>{const l=ql(q.id),mx=l>=q.max,c=q.cost(l);
+      return item('quantum',q.n+(q.max>1?' · level '+l:''),q.d,mx?'<span class="done">'+(q.max>1?'Maxed':'Owned')+'</span>':btn(`data-q="${q.id}"`,num(c)+' qubits',c>S.qb))}).join(''));
+  }
+  if(view==='mv'){
+    const g=tlFor(),need=tlNext();
+    set($('mvGain'),'+'+num(g));set($('mvHave'),num(S.tl));set($('mvMul'),'×'+num(1+S.tl));
+    $('mvProg').style.width=Math.min(100,S.sigmaTot/need*100)+'%';
+    set($('mvTxt'),'Singularity points earned this timeline: '+num(S.sigmaTot)+' of '+num(need)+' for '+(S.tl?'your next timeline':'your first timeline')+' ('+Math.floor(Math.min(1,S.sigmaTot/need)*100)+'%).');
+    $('mvBtn').disabled=g<1;
+    paint('tpList','t'+S.tl,()=>TPERK.map(([n,t,d])=>item(tperk(n)?'sat':'shield',t,d,'<span class="done">'+(tperk(n)?'Active':num(n)+' timeline'+(n>1?'s':''))+'</span>',!tperk(n))).join(''));
   }
   if(view==='ms'){
     const mn=Math.min(...S.owned);
@@ -822,6 +886,8 @@ document.addEventListener('click',e=>{
   else if(d.acc!==undefined){if(accept(+d.acc))sound('buy');for(const k in lk)delete lk[k];lists()}
   else if(d.al){const big=d.al.length>2;setAlloc(d.al[0],(d.al[1]==='+'?1:-1)*(big?1e9:1));sound('click');lists()}
   else if(d.train){startTrain(d.train);sound('click');lists()}
+  else if(d.acq){if(buyAcq()){toast('Acquired '+ACQ[S.acq-1]);sound('ipo')}lists()}
+  else if(d.q){const q=QA.find(x=>x.id===d.q);if(buyQ(q)){toast(q.n+(q.max>1?' level '+ql(q.id):' bought'));sound('up')}lists()}
   else if(d.su){const u=SU.find(x=>x.id===d.su);if(buySU(u)){toast(u.n+' bought');sound('up')}lists()}
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.auto;if(k){S[k]=e.target.checked;lists()}});
@@ -834,6 +900,7 @@ $('buyAllUp').onclick=()=>{const n=buyAllUp();if(n){toast('Bought '+n+' upgrade'
 $('rack').onclick=()=>{if(buyRack()){toast('Rack '+S.racks+' installed: one more core to assign');sound('up')}lists()};
 $('sell').onclick=()=>{const c=claim();if(c<1)return;modal('Sell the company?','You file '+num(c)+' patents and restart with one help desk.\nResets: cash, businesses, sysadmins, upgrades.\nKeeps: patents, patent upgrades, research, reputation, contracts, shares, racks.','Sell and restart',()=>{sell();sound('sell');toast('Company sold. '+num(c)+' patents filed.');lists()})};
 $('ipo').onclick=()=>{const g=sharesFor(S.patents);if(g<1)return;modal('Take the company public?','You gain '+num(g)+' shares.\nResets: everything a sale resets, plus patents, patent upgrades and the R&D lab'+(sl('keeprd')||perk(700)?' (your R&D and research points are kept)':perk(35)?' (your Automation research is kept)':'')+'.\nKeeps: shares, reputation, racks, AI models, achievements.','Ring the bell',()=>{ipo();sound('ipo');toast('IPO complete: '+num(g)+' shares issued.');show('biz')})};
+$('mvBtn').onclick=()=>{const g=tlFor();if(g<1)return;modal('Branch the timeline?','You gain '+num(g)+' timeline'+(g>1?'s':'')+'.\nResets: everything the Singularity resets, plus Singularity points and upgrades, acquisitions, qubits and quantum algorithms.\nKeeps: timelines and their perks, achievements, AI model levels, stats.','Branch',()=>{branch();sound('ipo');toast('A new timeline begins: '+num(S.tl)+' timeline'+(S.tl>1?'s':'')+' held.');show('biz')})};
 $('singBtn').onclick=()=>{const g=sigmaFor();if(g<1)return;modal('Trigger the Singularity?','You gain '+num(g)+' singularity points.\nResets: almost everything, including shares, reputation, racks and research.\nKeeps: achievements, AI model levels, singularity points and upgrades, stats.','Begin again',()=>{singularity();sound('sing');toast('Singularity reached. '+num(g)+' points.');show('biz')})};
 $('notation').onchange=e=>{S.notation=e.target.value;for(const k in lk)delete lk[k]};
 $('sound').onchange=e=>{S.sound=e.target.checked;makeAC();sound('buy')};

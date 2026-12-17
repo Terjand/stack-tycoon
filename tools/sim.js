@@ -36,7 +36,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
 globalThis.G = { get S() { return S; }, get PCT() { return PCT; }, T, setNow: f => { NOW = f; }, setRand: f => { RAND = f; },
   reset: () => { S = DEF(); sync(); }, buildPU, sync, recalc, step, tick, autoBuy, playerBuy, buyAllUp, hire, buyPU, PU, RD, buyRD, rdAvail,
   claim, held, sell, buyN, cost, ipo, fileIpo, singularity, sharesFor, ips, OPEN, MD, ml, startTrain, accept, cSlots, buyRack, rackCost, setAlloc,
-  freeCores, WL, SU, buySU, sl, pb, rpRate, num, dur, tSlots, sigmaFor, pay, cyc, B, NAT, DM, setMkt: v => { MKT_ON = v; }, updMarket, get curPhase() { return curPhase; }, MARKET };`, ctx);
+  freeCores, WL, SU, buySU, sl, pb, rpRate, num, dur, tSlots, sigmaFor, pay, cyc, B, NAT, DM, buyAcq, acqCost, ACQ, QA, buyQ, ql, branch, tlFor, tlNext, singReady, qbRate, sigMul, setMkt: v => { MKT_ON = v; }, updMarket, get curPhase() { return curPhase; }, MARKET };`, ctx);
 const G = ctx.G;
 // CAL=path: play with market phases off and write the natural gap table for core.js
 const CAL = process.env.CAL; if (CAL && process.env.CALOFF) G.setMkt(false);
@@ -118,6 +118,8 @@ while (t < end) {
     }
   }
   for (const u of G.SU) G.buySU(u);
+  if (G.OPEN.acq()) while (G.buyAcq()) log.push([t, 'acquisition #' + G.S.acq]);
+  if (G.OPEN.qc()) for (let n = 0; n < 50; n++) { const q = G.QA.filter(q => G.ql(q.id) < q.max).sort((a, b) => a.cost(G.ql(a.id)) - b.cost(G.ql(b.id)))[0]; if (!q || !G.buyQ(q)) break; }
 
   G.step(dt); t += dt; G.tick();
   if (LEAD) trackLead(dt);
@@ -151,9 +153,15 @@ while (t < end) {
     log.push([t, `IPO #${G.S.ipos}: +${G.num(g)} shares (held ${G.num(G.S.shares)}), research ${G.num(rpBefore)}/s, AI levels ${Object.values(G.S.ml).reduce((a, b) => a + b, 0)}, racks ${G.S.racks}`]);
     runStart = t;
   }
-  if (G.sigmaFor() >= Math.max(1, G.S.sigmaTot)) {
+  // by hand: only when it doubles the points; with the autopilot, also when the run's points have stalled
+  if (G.ql('pilot') ? G.singReady() : G.sigmaFor() >= Math.max(1, G.S.sigmaTot)) {
     const s = G.singularity();
-    log.push([t, `SINGULARITY #${G.S.sing}: +${s} points`]);
+    log.push([t, `SINGULARITY #${G.S.sing}: +${s} points (total ${G.num(G.S.sigmaTot)}), acquisitions ${G.S.acq}, quantum ${JSON.stringify(G.S.qa)}, qubits/s ${G.num(G.qbRate())}`]);
+    runStart = t;
+  }
+  if (G.OPEN.mv() && G.tlFor() >= 1) {
+    const g = G.branch();
+    log.push([t, `BRANCH #${G.S.mv}: +${g} timelines (held ${G.S.tl})`]);
     runStart = t;
   }
 }
@@ -165,7 +173,7 @@ if (CON) for (const [lo, hi] of [[0, 1], [1, 3], [3, 10], [10, 31]]) for (const 
   console.log(`contracts day ${lo}-${hi} ${k.padEnd(5)}: ${r.length} taken, ${r.length ? (ok.length / r.length * 100).toFixed(0) : '-'}% delivered; time used: 10th ${q(.1)}, median ${q(.5)}, 90th ${q(.9)}, under 10% of the time: ${fs.length ? (fs.filter(f => f < .1).length / fs.length * 100).toFixed(0) : '-'}%`);
 }
 if (CON) console.log('reputation earned in total: ' + G.num(G.S.repTot) + ', delivered ' + G.S.cDone + ', missed ' + G.S.cFail);
-console.log(`--- after ${days} days: sales ${sales}, IPOs ${S.ipos}, singularities ${S.sing}, shares ${G.num(S.shares)}, rep ${G.num(S.rep)}, racks ${S.racks}, RD ${S.rd.length}/${G.RD.length}, ach ${S.ach.length}, cash ${G.num(S.cash)}, total ${G.num(S.total)}`);
+console.log(`--- after ${days} days: sales ${sales}, IPOs ${S.ipos}, singularities ${S.sing}, timelines ${S.tl}, acquisitions ${S.acq}, shares ${G.num(S.shares)}, rep ${G.num(S.rep)}, racks ${S.racks}, RD ${S.rd.length}/${G.RD.length}, ach ${S.ach.length}, cash ${G.num(S.cash)}, total ${G.num(S.total)}`);
 if (CAL) {
   // gap to the leader, negated, per bracket; unseen businesses copy their neighbour, unseen brackets copy the last
   const rows = []; let prev = Array(10).fill(0);
