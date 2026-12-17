@@ -138,13 +138,13 @@ const PERK = [
   [5, 'Account manager', 'Contracts can be picked automatically (toggle on the Contracts page)'],
   [10, 'Turnkey ops', 'Start every run with sysadmins for your first three businesses'],
   [20, 'Bug triage bot', 'Bug reports show up twice as often'],
-  [35, 'Lab charter', 'Everything you research in the R&D lab survives an IPO (research points still reset)'],
+  [35, 'Lab endowment', 'Automation research survives an IPO'],
   [50, 'Franchise kit', 'Start every run with 25 of each of the first five businesses'],
   [80, 'Hype machine', 'Market events last 50% longer'],
   [120, 'Full staff', 'Start every run with every sysadmin hired'],
   [200, 'Angel network', 'Patents gained ×2'],
   [400, 'Market analyst', 'Auto-buy businesses goes for in-demand businesses first'],
-  [700, 'Lab endowment', 'Automation research survives an IPO'],
+  [700, 'Lab charter', 'Everything you research in the R&D lab survives an IPO (research points still reset)'],
   [1000, 'Rolodex', 'One more contract slot'],
   [2500, 'Patent vault', 'Keep 1% of your patents through an IPO'],
   [5000, 'Founders’ circle', 'Start every run with $1.00 Sp cash'],
@@ -697,8 +697,8 @@ function ipo() {
   const g = sharesFor(S.patents); if (g < 1 || !OPEN.ipo()) return 0;
   const k = pick(KEEP_IPO);
   if (sl('keeprd')) { k.rd = S.rd; k.rp = S.rp; }
-  else if (perk(35)) k.rd = S.rd;
-  else if (perk(700)) k.rd = S.rd.filter(id => id[0] === 'a');
+  else if (perk(700)) k.rd = S.rd;
+  else if (perk(35)) k.rd = S.rd.filter(id => id[0] === 'a');
   if (perk(2500)) k.patents = Math.floor(held() * .01);
   newRun({ ...k, shares: S.shares + g, ipos: S.ipos + 1 });
   return g;
